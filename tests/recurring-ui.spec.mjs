@@ -271,3 +271,62 @@ test("required receipts disable repeats, income has no recurring toggle, and an 
     page.getByLabel("Recurring end date", { exact: true }),
   ).toHaveCount(0);
 });
+test("an uncertain save keeps the settings and a retry confirms the same schedule without duplicating an expense", async ({
+  page,
+}) => {
+  const owner = await seed("retry");
+  await login(page, owner);
+  await page.getByLabel("Entry amount", { exact: true }).fill("9.99");
+  await page
+    .getByRole("switch", { name: "Recurring expense", exact: true })
+    .check();
+  let intercepted = false;
+  await page.route("http://localhost:8791/recurring", async (route) => {
+    if (route.request().method() !== "POST" || intercepted)
+      return route.continue();
+    intercepted = true;
+    const response = await route.fetch();
+    expect(response.status()).toBe(200);
+    await route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({
+        error:
+          "The result could not be confirmed. Retry with the same settings.",
+      }),
+    });
+  });
+  await page.getByRole("button", { name: "Add entry", exact: true }).click();
+  await expect(
+    page.getByText(
+      "The result could not be confirmed. Retry with the same settings.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(page.getByLabel("Entry amount", { exact: true })).toHaveValue(
+    "9.99",
+  );
+  await expect(
+    page.getByRole("switch", { name: "Recurring expense", exact: true }),
+  ).toBeChecked();
+  await page.getByRole("button", { name: "Add entry", exact: true }).click();
+  await expect(page.getByLabel("Entry amount", { exact: true })).toHaveValue(
+    "",
+  );
+  expect(
+    (
+      await db
+        .collection("recurringExpenses")
+        .where("familyId", "==", owner.familyId)
+        .get()
+    ).size,
+  ).toBe(1);
+  expect(
+    (
+      await db
+        .collection("entries")
+        .where("familyId", "==", owner.familyId)
+        .get()
+    ).size,
+  ).toBe(1);
+});

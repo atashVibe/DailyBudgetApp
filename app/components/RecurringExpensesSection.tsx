@@ -98,6 +98,7 @@ export default function RecurringExpensesSection({
       );
       setAttempt((v) => v + 1);
     } catch (err) {
+      setStop(null);
       setError(
         err instanceof Error
           ? err.message
