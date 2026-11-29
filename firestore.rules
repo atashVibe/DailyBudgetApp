@@ -26,6 +26,9 @@ service cloud.firestore {
     match /subscriptionProofs/{id} { allow read, write: if false; }
     match /subscriptionAudit/{id} { allow read, write: if false; }
     match /receiptEntryDrafts/{id} { allow read, write: if false; }
+    match /recurringExpenses/{id} { allow read, write: if false; }
+    match /recurringPendingEntries/{id} { allow read, write: if false; }
+    match /recurringAccountBlocks/{id} { allow read, write: if false; }
     match /receiptLocks/{id} { allow read, write: if false; }
     match /receiptOperations/{id} { allow read, write: if false; }
     match /invitationDeliveries/{id} { allow read, write: if false; }
@@ -252,12 +255,14 @@ service cloud.firestore {
 
       allow create: if isAdmin(request.resource.data.familyId)
         && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.get('requiresRecurrence', false) is bool
         && request.resource.data.get('requiresReceipt', false) is bool
         && request.resource.data.get('requiresReceipt', false) != true;
 
       allow update: if (
           isAdmin(resource.data.familyId)
           && keepsFamilyId()
+          && request.resource.data.get('requiresRecurrence', false) is bool
           && request.resource.data.get('requiresReceipt', false) is bool
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['requiresReceipt'])
             || request.resource.data.get('requiresReceipt', false) != true)
@@ -286,6 +291,11 @@ service cloud.firestore {
       allow read: if isActiveMember(resource.data.familyId);
 
       allow create: if isActiveMember(request.resource.data.familyId)
+        && (request.resource.data.get('categoryId', '') == ''
+          || !exists(/databases/$(database)/documents/categories/$(request.resource.data.categoryId))
+          || get(/databases/$(database)/documents/categories/$(request.resource.data.categoryId)).data.get('requiresRecurrence', false) != true)
+        && !entryId.matches('recurring_.*')
+        && !request.resource.data.keys().hasAny(['recurringRuleId', 'recurringOrdinal'])
         && request.resource.data.userId == request.auth.uid
         && !exists(/databases/$(database)/documents/receiptEntryDrafts/$(entryId))
         && hasRequiredReceipt(request.resource.data, entryId);
@@ -295,7 +305,7 @@ service cloud.firestore {
           && keepsFamilyId()
           && hasRequiredReceipt(request.resource.data, entryId)
           && !request.resource.data.diff(resource.data).affectedKeys()
-            .hasAny(['userId'])
+            .hasAny(['userId', 'recurringRuleId', 'recurringOrdinal'])
         )
         || (signedIn() && keepsFamilyId() && removesOnlyOwnField('userId'));
 

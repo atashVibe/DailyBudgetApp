@@ -31,6 +31,7 @@ import {
   setDefaultCategory,
   updateCategory,
   setCategoryReceiptRequired,
+  setCategoryRecurringRequired,
   type Category,
   type CategoryType,
 } from "../../services/categories";
@@ -85,6 +86,8 @@ export default function SettingsScreen({
   const [newCategoryType, setNewCategoryType] =
     useState<CategoryType>("expense");
 
+  const [newCategoryRequiresRecurrence, setNewCategoryRequiresRecurrence] =
+    useState(false);
   const [newCategoryRequiresReceipt, setNewCategoryRequiresReceipt] =
     useState(false);
   const [categoryMessage, setCategoryMessage] = useState("");
@@ -170,6 +173,29 @@ export default function SettingsScreen({
         isDefault: area.id === budgetAreaId,
       })),
     );
+  };
+  const handleCategoryRecurringRequirement = async (
+    categoryId: string,
+    required: boolean,
+  ) => {
+    if (!isAdmin || !familyId) return false;
+    try {
+      await setCategoryRecurringRequired(categoryId, required);
+      setCategories((current) =>
+        current.map((category) =>
+          category.id === categoryId
+            ? { ...category, requiresRecurrence: required }
+            : category,
+        ),
+      );
+      setToast("Recurring category setting updated");
+      return true;
+    } catch {
+      setCategoryMessage(
+        "Could not update the recurring setting. Please retry.",
+      );
+      return false;
+    }
   };
   const handleSetDefaultCategory = async (categoryId: string) => {
     if (!isAdmin || !familyId || !selectedCategoryBudgetAreaId) return;
@@ -427,6 +453,7 @@ export default function SettingsScreen({
         name,
         newCategoryType,
         newCategoryRequiresReceipt,
+        newCategoryRequiresRecurrence,
       );
     } catch (error) {
       setCategoryMessage(
@@ -446,6 +473,7 @@ export default function SettingsScreen({
     setNewCategoryName("");
     setNewCategoryType("expense");
     setNewCategoryRequiresReceipt(false);
+    setNewCategoryRequiresRecurrence(false);
     setToast("Category added");
     return true;
   };
@@ -658,6 +686,11 @@ export default function SettingsScreen({
               onSelectedBudgetAreaIdChange={setSelectedCategoryBudgetAreaId}
               onNewCategoryNameChange={setNewCategoryName}
               onNewCategoryTypeChange={setNewCategoryType}
+              newCategoryRequiresRecurrence={newCategoryRequiresRecurrence}
+              onNewCategoryRequiresRecurrenceChange={
+                setNewCategoryRequiresRecurrence
+              }
+              onRecurrenceRequiredChange={handleCategoryRecurringRequirement}
               newCategoryRequiresReceipt={newCategoryRequiresReceipt}
               onNewCategoryRequiresReceiptChange={setNewCategoryRequiresReceipt}
               onReceiptRequiredChange={handleReceiptRequiredChange}

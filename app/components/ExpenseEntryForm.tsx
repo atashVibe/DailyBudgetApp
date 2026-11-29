@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import {
   commitReceiptEntryDraft,
   deleteReceipt,
@@ -14,7 +14,13 @@ import {
   type ReceiptFile,
 } from "../../services/receipts";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Platform, TouchableOpacity, View } from "react-native";
 import Text from "./common/AppText";
 import { useBudgetAreas } from "../../hooks/useBudgetAreas";
@@ -32,8 +38,26 @@ import PrimaryButton from "./common/PrimaryButton";
 import InfoButton from "../../components/InfoButton";
 import Toast from "./common/Toast";
 
+import FormToggle from "./common/FormToggle";
+import RecurringExpenseFields from "./RecurringExpenseFields";
+import TransactionPicker from "./common/TransactionPicker";
+import { getCategoryById, type Category } from "../../services/categories";
+import {
+  isDefaultTransaction,
+  type TransactionType,
+} from "../../services/transactionTypes";
+import {
+  createRecurringExpense,
+  completeRecurringPending,
+  deviceTimeZone,
+  emptyRecurrence,
+  newRecurringRequestId,
+} from "../../services/recurringExpenses";
+
 type Entry = {
   id: string;
+  recurringRuleId?: string;
+  type?: string;
   amount: number;
   budgetAreaId?: string;
   categoryId?: string;
@@ -78,13 +102,22 @@ export default function ExpenseEntryForm({
   entryToEdit,
   onCancelEdit,
   onEditReady,
-  refreshSignal,
 }: Props) {
   useEffect(() => {
     if (!entryToEdit || !onEditReady) return;
     const frame = requestAnimationFrame(onEditReady);
     return () => cancelAnimationFrame(frame);
   }, [entryToEdit, onEditReady]);
+  const router = useRouter();
+  const [legacyCategory, setLegacyCategory] = useState<Category | null>(null);
+  const [recurrence, setRecurrence] = useState(emptyRecurrence);
+  const [timeZone] = useState(deviceTimeZone);
+  const wasForced = useRef(false);
+  const recurringRequest = useRef<{
+    fingerprint: string;
+    id: string;
+    awaitReceiptForFirst: boolean;
+  } | null>(null);
   const [amount, setAmount] = useState("");
   const [selectedBudgetAreaId, setSelectedBudgetAreaId] = useState("");
   const { budgetAreas } = useBudgetAreas(familyId);
@@ -116,11 +149,74 @@ export default function ExpenseEntryForm({
   const draft = useRef<{ id: string; familyId: string } | null>(null);
   const currentFamily = useRef(familyId);
   currentFamily.current = familyId;
-  const selectedCategory = categories.find(
-    (category) => category.id === selectedCategoryId,
+  const expenseCategories = useMemo(
+    () => categories.filter((category) => category.type === "expense"),
+    [categories],
   );
+  const systemType = selectedCategoryId.startsWith("type:")
+    ? selectedCategoryId.slice(5)
+    : "";
+  const transactionType: TransactionType = isDefaultTransaction(systemType)
+    ? systemType
+    : "expense";
+  const selectedCategory =
+    transactionType === "expense"
+      ? expenseCategories.find(
+          (category) => category.id === selectedCategoryId,
+        ) ||
+        (legacyCategory?.id === selectedCategoryId ? legacyCategory : undefined)
+      : entryToEdit?.type === transactionType &&
+          entryToEdit.budgetAreaId === selectedBudgetAreaId
+        ? legacyCategory
+        : undefined;
+  const recordCategoryId =
+    transactionType === "expense"
+      ? selectedCategoryId
+      : entryToEdit?.type === transactionType &&
+          entryToEdit.budgetAreaId === selectedBudgetAreaId
+        ? entryToEdit.categoryId || ""
+        : "";
+  const validSelection =
+    transactionType !== "expense" || Boolean(selectedCategory);
   const requiresReceipt = selectedCategory?.requiresReceipt === true;
-  const missingReceipt = requiresReceipt && !files.length && !existingReceiptId;
+  const forcedRecurring =
+    !entryToEdit && selectedCategory?.requiresRecurrence === true;
+  const isRecurring = !entryToEdit && (recurrence.enabled || forcedRecurring);
+  useEffect(() => {
+    let active = true;
+    setLegacyCategory(null);
+    if (entryToEdit?.categoryId)
+      void getCategoryById(entryToEdit.categoryId, familyId)
+        .then((category) => {
+          if (active) setLegacyCategory(category);
+        })
+        .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [familyId, entryToEdit?.categoryId]);
+  useEffect(() => {
+    setRecurrence(emptyRecurrence());
+    recurringRequest.current = null;
+  }, [familyId, entryToEdit?.id]);
+  useEffect(() => {
+    if (forcedRecurring)
+      setRecurrence((current) => ({
+        ...current,
+        enabled: true,
+        frequency: current.frequency || "monthly",
+      }));
+    else if (
+      wasForced.current ||
+      !["expense", "income"].includes(transactionType)
+    )
+      setRecurrence((current) =>
+        current.enabled ? { ...current, enabled: false } : current,
+      );
+    wasForced.current = forcedRecurring;
+  }, [forcedRecurring, transactionType]);
+  const missingReceipt =
+    !isRecurring && requiresReceipt && !files.length && !existingReceiptId;
   useFocusEffect(
     useCallback(() => {
       let current = true;
@@ -191,7 +287,7 @@ export default function ExpenseEntryForm({
     }
   };
   useEffect(() => {
-    if (budgetAreas.length === 0) return;
+    if (entryToEdit || budgetAreas.length === 0) return;
 
     const selectedAreaStillExists = budgetAreas.some(
       (area) => area.id === selectedBudgetAreaId,
@@ -202,28 +298,37 @@ export default function ExpenseEntryForm({
 
       setSelectedBudgetAreaId(defaultArea?.id ?? budgetAreas[0].id);
     }
-  }, [budgetAreas, selectedBudgetAreaId]);
+  }, [budgetAreas, selectedBudgetAreaId, entryToEdit]);
 
   useEffect(() => {
-    if (categories.length === 0) {
-      setSelectedCategoryId("");
-      return;
-    }
-
-    const selectedCategoryStillExists = categories.some(
-      (category) => category.id === selectedCategoryId,
-    );
-
-    if (!selectedCategoryId || !selectedCategoryStillExists) {
-      setSelectedCategoryId(defaultCategory?.id ?? categories[0].id);
-    }
-  }, [categories, defaultCategory, selectedCategoryId]);
+    if (entryToEdit || isDefaultTransaction(systemType)) return;
+    if (
+      !expenseCategories.some((category) => category.id === selectedCategoryId)
+    )
+      setSelectedCategoryId(
+        defaultCategory && isDefaultTransaction(defaultCategory.type)
+          ? `type:${defaultCategory.type}`
+          : expenseCategories.find((c) => c.isDefault)?.id ||
+              expenseCategories[0]?.id ||
+              "",
+      );
+  }, [
+    expenseCategories,
+    defaultCategory,
+    selectedCategoryId,
+    entryToEdit,
+    systemType,
+  ]);
 
   useEffect(() => {
     if (entryToEdit) {
       setAmount(String(entryToEdit.amount ?? ""));
       setSelectedBudgetAreaId(entryToEdit.budgetAreaId ?? "");
-      setSelectedCategoryId(entryToEdit.categoryId ?? "");
+      setSelectedCategoryId(
+        isDefaultTransaction(entryToEdit.type || "")
+          ? `type:${entryToEdit.type}`
+          : (entryToEdit.categoryId ?? ""),
+      );
       setNote(entryToEdit.note ?? "");
       setDate(
         entryToEdit.date
@@ -250,7 +355,7 @@ export default function ExpenseEntryForm({
       setAmountError("Enter an amount greater than zero.");
       return;
     }
-    if (!selectedCategory) {
+    if (!validSelection || !selectedBudgetAreaId) {
       setMessage("Please select a category");
       return;
     }
@@ -266,8 +371,8 @@ export default function ExpenseEntryForm({
     const entryData = {
       amount: parseFloat(amount),
       budgetAreaId: selectedBudgetAreaId,
-      categoryId: selectedCategoryId,
-      type: selectedCategory.type,
+      categoryId: recordCategoryId,
+      type: transactionType,
       note,
       date,
     };
@@ -275,7 +380,71 @@ export default function ExpenseEntryForm({
     setSaving(true);
     setMessage("");
     try {
-      if (entryToEdit?.id) {
+      let confirmation = entryToEdit ? "Entry updated" : "Entry added";
+      if (isRecurring && !entryToEdit) {
+        if (draft.current || !["expense", "income"].includes(transactionType))
+          throw new Error(
+            "Finish the pending ordinary entry before scheduling repeats.",
+          );
+        if (files.length && date !== formatLocalDate(new Date()))
+          throw new Error(
+            "For a future start, attach the receipt when the transaction is due.",
+          );
+        const input = {
+          familyId,
+          amount: entryData.amount,
+          note,
+          budgetAreaId: selectedBudgetAreaId,
+          categoryId: recordCategoryId,
+          type: transactionType as "expense" | "income",
+          startDate: date,
+          timeZone,
+          frequency: recurrence.frequency,
+          endMode: recurrence.endMode,
+          count: Number(recurrence.count),
+          untilDate: recurrence.untilDate,
+        };
+        const fingerprint = JSON.stringify([user.uid, input]);
+        if (recurringRequest.current?.fingerprint !== fingerprint)
+          recurringRequest.current = {
+            fingerprint,
+            id: newRecurringRequestId(),
+            awaitReceiptForFirst: files.length > 0,
+          };
+        const result = await createRecurringExpense(user.uid, {
+          ...input,
+          requestId: recurringRequest.current.id,
+          awaitReceiptForFirst: recurringRequest.current.awaitReceiptForFirst,
+        });
+        if (
+          currentFamily.current !== familyId ||
+          auth.currentUser?.uid !== user.uid
+        )
+          throw new Error(
+            "Your account or family changed. Check recurring expenses in the original family.",
+          );
+        const target = result.entryId || result.pendingId;
+        if (files.length && target) {
+          for (const file of files)
+            await uploadReceipt(file, target, (percent) =>
+              setUploadProgress(`Uploading ${file.name}: ${percent}%`),
+            );
+          if (result.pendingId)
+            await completeRecurringPending(
+              user.uid,
+              familyId,
+              result.pendingId,
+            );
+        }
+        confirmation =
+          result.posted || (files.length && target)
+            ? "Entry added and repeats scheduled"
+            : result.pendingId
+              ? "Scheduled. The due transaction is pending until a receipt is attached."
+              : "Repeats scheduled. Spending changes on due dates.";
+        recurringRequest.current = null;
+        setRecurrence(emptyRecurrence());
+      } else if (entryToEdit?.id) {
         for (const file of files)
           await uploadReceipt(file, entryToEdit.id, (percent) =>
             setUploadProgress(`Uploading ${file.name}: ${percent}%`),
@@ -341,7 +510,7 @@ export default function ExpenseEntryForm({
       } else {
         await addEntry({ userId: user.uid, familyId, ...entryData });
       }
-      setToast(entryToEdit ? "Entry updated" : "Entry added");
+      setToast(confirmation);
       setAmountError("");
       setAmount("");
       setNote("");
@@ -461,7 +630,17 @@ export default function ExpenseEntryForm({
             disabled={saving}
             selectedValue={selectedBudgetAreaId}
             onValueChange={setSelectedBudgetAreaId}
-            options={budgetAreas.map((item) => ({
+            options={(entryToEdit?.budgetAreaId &&
+            !budgetAreas.some((a) => a.id === entryToEdit.budgetAreaId)
+              ? [
+                  ...budgetAreas,
+                  {
+                    id: entryToEdit.budgetAreaId,
+                    name: "Original budget area",
+                  },
+                ]
+              : budgetAreas
+            ).map((item) => ({
               label: item.name,
               value: item.id,
             }))}
@@ -469,17 +648,16 @@ export default function ExpenseEntryForm({
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <FormLabel>Category</FormLabel>
-          <AppPicker
-            tall
-            accessibilityLabel="Entry category"
+          <TransactionPicker
+            value={selectedCategoryId}
+            onChange={setSelectedCategoryId}
+            categories={expenseCategories.concat(
+              legacyCategory?.type === "expense" &&
+                !expenseCategories.some((c) => c.id === legacyCategory.id)
+                ? [legacyCategory]
+                : [],
+            )}
             disabled={saving}
-            selectedValue={selectedCategoryId}
-            onValueChange={setSelectedCategoryId}
-            options={categories.map((item) => ({
-              label: item.name,
-              value: item.id,
-              type: item.type,
-            }))}
           />
         </View>
       </View>
@@ -659,7 +837,9 @@ export default function ExpenseEntryForm({
         <Text
           style={{ fontSize: 13, color: tokens.amberText, marginBottom: 8 }}
         >
-          This category requires a receipt before you can save.
+          {isRecurring
+            ? "Due transactions stay pending until a receipt is attached. Pending items do not affect spending."
+            : "This category requires a receipt before you can save."}
         </Text>
       ) : null}
       {existingReceiptId ? (
@@ -746,12 +926,51 @@ export default function ExpenseEntryForm({
         value={note}
         onChangeText={setNote}
       />
+      {!entryToEdit && ["expense", "income"].includes(transactionType) ? (
+        <View style={{ marginBottom: 12 }}>
+          <FormToggle
+            label="Recurring transaction"
+            value={isRecurring || forcedRecurring}
+            disabled={
+              saving || choosing || forcedRecurring || Boolean(draft.current)
+            }
+            onChange={(enabled) =>
+              setRecurrence((current) => ({ ...current, enabled }))
+            }
+          />
+          {forcedRecurring ? (
+            <Text style={ui.detail}>
+              This category requires a recurrence period.
+            </Text>
+          ) : null}
+          {isRecurring ? (
+            <>
+              <RecurringExpenseFields
+                value={recurrence}
+                onChange={setRecurrence}
+                timeZone={timeZone}
+                disabled={saving}
+              />
+              <Text style={ui.detail}>
+                Start today or on a future date. Receipts can be attached to
+                each entry after it is added.
+              </Text>
+            </>
+          ) : null}
+        </View>
+      ) : null}
+      {entryToEdit?.recurringRuleId ? (
+        <Text style={[ui.detail, { marginBottom: 12 }]}>
+          Changes apply only to this entry. Manage future repeats below.
+        </Text>
+      ) : null}
       <PrimaryButton
         title={entryToEdit ? "Update entry" : "Add entry"}
         onPress={handleSave}
         disabled={
           missingReceipt ||
-          !selectedCategory ||
+          !validSelection ||
+          !selectedCategoryId ||
           categoriesLoading ||
           (requiresReceipt && receiptsLoading) ||
           choosing
@@ -775,6 +994,11 @@ export default function ExpenseEntryForm({
         </Text>
       ) : null}
       <Toast inline message={toast} onDismiss={dismissToast} />
+      <PrimaryButton
+        title="Manage recurring expenses"
+        variant="text"
+        onPress={() => router.push("/(drawer)/recurring-expenses")}
+      />
     </View>
   );
 }

@@ -402,6 +402,14 @@ export function createReceiptService({
               "Your family allowance changed during upload. Free space or upgrade, then retry.",
               "storage-quota-exceeded",
             );
+          if (
+            draft &&
+            latestEntry.entry.status === "pending" &&
+            latestEntry.entry.recurringRuleId
+          )
+            tx.update(db.doc(`recurringPendingEntries/${transactionId}`), {
+              hasReceipt: true,
+            });
           tx.set(db.doc(`receipts/${receiptId}`), record);
           tx.set(
             db.doc(`receiptFamilyAccess/${familyId}`),
@@ -783,7 +791,18 @@ export function createReceiptService({
         !["expense", "income", "refund", "cashback"].includes(create.type))
     )
       throw new ReceiptError(400, "Choose a valid category name and type.");
-    if (create) identifier(create.budgetAreaId);
+    if (create) {
+      identifier(create.budgetAreaId);
+      if (
+        create.requiresRecurrence !== undefined &&
+        (typeof create.requiresRecurrence !== "boolean" ||
+          (create.requiresRecurrence && create.type !== "expense"))
+      )
+        throw new ReceiptError(
+          400,
+          "Choose a valid recurring expense category setting.",
+        );
+    }
     return lock(familyId, async (fence) =>
       db.runTransaction(async (tx) => {
         await fence(tx);
@@ -832,6 +851,7 @@ export function createReceiptService({
             isDefault: false,
             isArchived: false,
             requiresReceipt: required,
+            requiresRecurrence: create.requiresRecurrence === true,
             createdBy: uid,
             createdAt: stamp(),
           };

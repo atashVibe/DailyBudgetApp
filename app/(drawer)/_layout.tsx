@@ -33,7 +33,7 @@ function DrawerNavigation() {
   const segments = useSegments();
   const personalAccount = segments[segments.length - 1] === "account";
   const requestSignOut = useRequestSignOut();
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [, setIsAdmin] = useState(false);
   const [familyName, setFamilyName] = useState("Family");
   const [displayName, setDisplayName] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
@@ -208,6 +208,15 @@ function DrawerNavigation() {
         }}
       />
       <Drawer.Screen
+        name="recurring-expenses"
+        options={{
+          title: "Recurring Expenses",
+          drawerIcon: ({ color, size }) => (
+            <Ionicons name="repeat-outline" color={color} size={size} />
+          ),
+        }}
+      />
+      <Drawer.Screen
         name="receipts"
         options={{
           title: "Family receipts",
@@ -291,7 +300,7 @@ function DrawerNavigation() {
             />
           ),
           title: "Invite family member",
-          drawerItemStyle: isAdmin ? undefined : { display: "none" },
+          drawerItemStyle: { display: "none" },
         }}
       />
 

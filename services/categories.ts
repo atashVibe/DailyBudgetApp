@@ -3,6 +3,7 @@ import {
   collection,
   doc,
   getDocs,
+  getDoc,
   onSnapshot,
   query,
   serverTimestamp,
@@ -25,6 +26,7 @@ export type Category = {
   isDefault: boolean;
   isArchived: boolean;
   requiresReceipt?: boolean;
+  requiresRecurrence?: boolean;
   iconName?: string;
 };
 
@@ -56,13 +58,14 @@ export const addCategory = async (
   name: string,
   type: CategoryType,
   requiresReceipt = false,
+  requiresRecurrence = false,
 ): Promise<Category> => {
   if (requiresReceipt)
     return saveCategoryReceiptRequirement({
       familyId,
       categoryId: doc(collection(db, "categories")).id,
       required: true,
-      create: { name, type, budgetAreaId },
+      create: { name, type, budgetAreaId, requiresRecurrence },
     });
   const docRef = await addDoc(collection(db, "categories"), {
     name,
@@ -72,6 +75,7 @@ export const addCategory = async (
     isDefault: false,
     isArchived: false,
     requiresReceipt,
+    requiresRecurrence,
     createdBy: userId,
     createdAt: serverTimestamp(),
   });
@@ -85,6 +89,7 @@ export const addCategory = async (
     isDefault: false,
     isArchived: false,
     requiresReceipt,
+    requiresRecurrence,
   };
 };
 
@@ -124,11 +129,12 @@ export const updateCategory = async (
 
 export const getAllCategoriesForFamily = async (
   familyId: string,
+  includeArchived = false,
 ): Promise<Category[]> => {
   const q = query(
     collection(db, "categories"),
     where("familyId", "==", familyId),
-    where("isArchived", "==", false),
+    ...(includeArchived ? [] : [where("isArchived", "==", false)]),
   );
 
   const snapshot = await getDocs(q);
@@ -180,4 +186,21 @@ export function subscribeCategories(
 
 export async function updateCategoryIcon(categoryId: string, iconName: string) {
   await updateDoc(doc(db, "categories", categoryId), { iconName });
+}
+
+export async function setCategoryRecurringRequired(
+  categoryId: string,
+  requiresRecurrence: boolean,
+) {
+  await updateDoc(doc(db, "categories", categoryId), { requiresRecurrence });
+}
+
+export async function getCategoryById(
+  categoryId: string,
+  familyId: string,
+): Promise<Category | null> {
+  const snap = await getDoc(doc(db, "categories", categoryId));
+  return snap.exists() && snap.data().familyId === familyId
+    ? ({ id: snap.id, ...snap.data() } as Category)
+    : null;
 }

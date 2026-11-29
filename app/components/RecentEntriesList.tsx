@@ -11,9 +11,14 @@ import AppScreen from "./common/AppScreen";
 import { getAllCategoriesForFamily } from "../../services/categories";
 import { deleteEntry } from "../../services/entries";
 import PrimaryButton from "./common/PrimaryButton";
+import {
+  transactionLabel,
+  transactionIcon,
+} from "../../services/transactionTypes";
 
 type Entry = {
   id: string;
+  recurringRuleId?: string;
   amount: number;
   type: string;
   category: string;
@@ -56,7 +61,7 @@ export default function RecentEntriesList({
 
     const loadCategories = async () => {
       try {
-        const categories = await getAllCategoriesForFamily(familyId);
+        const categories = await getAllCategoriesForFamily(familyId, true);
 
         if (!active) return;
 
@@ -216,7 +221,7 @@ export default function RecentEntriesList({
             const category =
               categoryMap[entry.categoryId ?? ""] ||
               entry.category ||
-              "Unknown category";
+              transactionLabel(entry.type);
             const date = entry.date
               ? new Date(`${entry.date.split("T")[0]}T12:00:00`)
               : null;
@@ -271,6 +276,9 @@ export default function RecentEntriesList({
                     <Ionicons
                       name={
                         (iconMap[entry.categoryId || ""] ||
+                          (entry.type !== "expense"
+                            ? transactionIcon(entry.type)
+                            : "") ||
                           "pricetag-outline") as React.ComponentProps<
                           typeof Ionicons
                         >["name"]

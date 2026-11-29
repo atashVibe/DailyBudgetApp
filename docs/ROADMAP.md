@@ -4,6 +4,19 @@
 
 The owner supplied configurable three-tier family prices/quotas, one-month Premium trial and 15% annual proposals, and chose direct Google Play/Apple billing. Trusted verification/quota/downgrade support is deployed with purchasing disabled, and the matching web UI is published. Actual store setup, native/device purchases and payment activation remain open. See `docs/SUBSCRIPTIONS_ADMIN.md`. The visual-only brief is merged and published, preserving existing services/accounting/deletion guards; see `docs/UI_POLISH.md` for files, exceptions and previews. No paid checkout or real invitation email delivery is claimed.
 
+## Categories and family recurring transactions — November 29, 2026
+
+The owner chose automatic due-date posting, management by all current family members, receipt-required occurrences remaining Pending until attachment, and opt-in mandatory recurrence for expense categories. PR #25 extends the existing cloud implementation. See [the category/recurring upgrade](CATEGORIES_RECURRING_UPGRADE.md) and [deployment/acceptance](RECURRING_EXPENSES.md).
+
+- [x] Expense-only category management; built-in Income/Refund/Cashback below a divider; preserve old category references and accounting.
+- [x] Entry frequency/duration, recurring income and administrator-enforced mandatory recurrence, default Monthly.
+- [x] Dedicated family page with confirmed End/Restart, optional future amount, cadence/next-date edits and preserved original rule/history.
+- [x] Transactional cloud generation, month-end/leap-year calendar, deterministic IDs and pending required receipts with interrupted-upload recovery.
+- [x] Active-only upcoming forecast kept separate from actual spending and allowance.
+- [x] Keep invitations in Family settings and preserve published iPhone signup/join polish.
+- [ ] Finish broader regression checks and exact-head GitHub CI, deploy the reviewed API/worker/rules/indexes, then publish the matching frontend. Earlier `18cbebf` deployment instructions are superseded.
+- [ ] Verify due posting with all devices closed, pending receipt completion, second-member management and actual iPhone/Android flows.
+
 ## Milestone 2 checkpoint — v0.2
 
 [Milestone 2 release](https://github.com/atashVibe/DailyBudgetApp/releases/tag/v0.2) is the versioned web/source checkpoint for family receipts, corrected accounting/status rules, the reference dashboard/category icons and mobile sign-in/Edit recovery. Publication follows checks and the matching GitHub Pages deployment; the release page records the published tag. It does not stand for App Store/Google Play delivery or completion of every device/production gate below.

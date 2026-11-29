@@ -10,6 +10,8 @@ export async function receiptTarget(db, uid, id, now, tx) {
   const entry = await get(db.doc(`entries/${id}`));
   if (entry.exists && types.includes(entry.data().type))
     return { entry: entry.data(), draft: false };
+  const pending = (await get(db.doc(`recurringPendingEntries/${id}`))).data();
+  if (pending?.status === "pending") return { entry: pending, draft: true };
   const draft = (await get(db.doc(`receiptEntryDrafts/${id}`))).data();
   if (!draft || draft.userId !== uid)
     throw new ReceiptError(403, "Choose an entry to attach receipts.");
@@ -22,7 +24,12 @@ export async function receiptTarget(db, uid, id, now, tx) {
 }
 
 function entryFields(input) {
-  identifier(input.categoryId);
+  if (input.categoryId) identifier(input.categoryId);
+  else if (!["income", "refund", "cashback"].includes(input.type))
+    throw new ReceiptError(
+      400,
+      "Choose an expense category or a default transaction type.",
+    );
   identifier(input.budgetAreaId);
   if (
     typeof input.amount !== "number" ||
@@ -42,7 +49,8 @@ function entryFields(input) {
     throw new ReceiptError(400, "The note is too long.");
   return {
     amount: input.amount,
-    categoryId: input.categoryId,
+    categoryId: input.categoryId || "",
+    ...(input.categoryId ? {} : { type: input.type }),
     budgetAreaId: input.budgetAreaId,
     date: input.date,
     note: input.note,
@@ -60,6 +68,8 @@ export function createEntryDraftService({
   async function startDraft(uid, { familyId, draftId }) {
     identifier(familyId);
     identifier(draftId);
+    if (draftId.startsWith("recurring_"))
+      throw new ReceiptError(400, "Use a new ordinary entry identifier.");
     return lock(familyId, async (fence) => {
       return db.runTransaction(async (tx) => {
         await fence(tx);
@@ -139,7 +149,9 @@ export function createEntryDraftService({
         const [draft, existing, category, area, receipts] = await Promise.all([
           tx.get(db.doc(`receiptEntryDrafts/${draftId}`)),
           tx.get(db.doc(`entries/${draftId}`)),
-          tx.get(db.doc(`categories/${fields.categoryId}`)),
+          fields.categoryId
+            ? tx.get(db.doc(`categories/${fields.categoryId}`))
+            : Promise.resolve(null),
           tx.get(db.doc(`budgetAreas/${fields.budgetAreaId}`)),
           tx.get(
             db.collection("receipts").where("transactionId", "==", draftId),
@@ -176,13 +188,14 @@ export function createEntryDraftService({
             410,
             "This unfinished entry has expired. Start a new entry.",
           );
-        const cat = category.data();
+        const cat = category?.data();
         if (
-          !cat ||
-          cat.familyId !== familyId ||
-          cat.budgetAreaId !== fields.budgetAreaId ||
-          cat.isArchived === true ||
-          !types.includes(cat.type) ||
+          (fields.categoryId &&
+            (!cat ||
+              cat.familyId !== familyId ||
+              cat.budgetAreaId !== fields.budgetAreaId ||
+              cat.isArchived === true ||
+              !types.includes(cat.type))) ||
           !area.exists ||
           area.data().familyId !== familyId ||
           area.data().isArchived === true
@@ -199,7 +212,12 @@ export function createEntryDraftService({
             403,
             "Your family's receipt access has ended.",
           );
-        if (cat.requiresReceipt === true && !ready.length)
+        if (cat?.requiresRecurrence === true)
+          throw new ReceiptError(
+            409,
+            "This category requires a recurrence period. Create a recurring schedule.",
+          );
+        if (cat?.requiresReceipt === true && !ready.length)
           throw new ReceiptError(
             409,
             "Attach a receipt before saving this category.",
@@ -207,7 +225,7 @@ export function createEntryDraftService({
           );
         tx.create(existing.ref, {
           ...fields,
-          type: cat.type,
+          type: cat?.type || fields.type,
           familyId,
           userId: uid,
           createdAt: stamp(),

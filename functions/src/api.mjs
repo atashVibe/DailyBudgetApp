@@ -2,7 +2,13 @@ import express from "express";
 import { Zip, ZipPassThrough, strToU8 } from "fflate";
 import { ReceiptError, identifier } from "./policy.mjs";
 
-export function createReceiptApi(service, auth, subscriptions, families) {
+export function createReceiptApi(
+  service,
+  auth,
+  subscriptions,
+  families,
+  recurring,
+) {
   const app = express();
   app.disable("x-powered-by");
   app.use(async (req, res, next) => {
@@ -33,6 +39,44 @@ export function createReceiptApi(service, auth, subscriptions, families) {
       next(error);
     }
   };
+  if (recurring) {
+    app.get(
+      "/recurring/forecast",
+      route(async (req, res) =>
+        res.json(
+          await recurring.forecast(
+            req.receiptUid,
+            req.query.familyId,
+            req.query.month,
+          ),
+        ),
+      ),
+    );
+    app.post(
+      "/recurring/pending/complete",
+      route(async (req, res) =>
+        res.json(await recurring.finalizePending(req.receiptUid, req.body)),
+      ),
+    );
+    app.get(
+      "/recurring",
+      route(async (req, res) =>
+        res.json(await recurring.list(req.receiptUid, req.query.familyId)),
+      ),
+    );
+    app.post(
+      "/recurring",
+      route(async (req, res) =>
+        res.json(await recurring.create(req.receiptUid, req.body)),
+      ),
+    );
+    app.post(
+      "/recurring/action",
+      route(async (req, res) =>
+        res.json(await recurring.act(req.receiptUid, req.body)),
+      ),
+    );
+  }
   if (families) {
     app.get(
       "/family/leave",
@@ -152,9 +196,10 @@ export function createReceiptApi(service, auth, subscriptions, families) {
   );
   app.post(
     "/delete-account-receipts",
-    route(async (req, res) =>
-      res.json(await service.purgeAccount(req.receiptUid)),
-    ),
+    route(async (req, res) => {
+      if (recurring) await recurring.purgeAccount(req.receiptUid);
+      res.json(await service.purgeAccount(req.receiptUid));
+    }),
   );
   app.get(
     "/file/:id",
