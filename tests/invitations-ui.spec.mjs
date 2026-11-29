@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { createRequire } from "node:module";
+import { createHash } from "node:crypto";
 const backend = createRequire(
   new URL("../functions/package.json", import.meta.url),
 );
@@ -1109,4 +1110,119 @@ test("an account without any family can still save its name and reach personal d
   expect(profile.activeFamilyId).toBe(null);
   expect(profile.role).toBe(null);
   expect(profile.displayName).toBe("Personal Account");
+});
+
+test("Google account creation is available on signup and keeps a fresh invitation through cancellation and retry", async ({
+  page,
+  browser,
+}) => {
+  const owner = await seed("google-signup");
+  const recipient = `google-signup-${run}@example.test`;
+  const invitation = await emailInvitation(page, owner, recipient);
+  const context = await browser.newContext({ ignoreHTTPSErrors: true });
+  const invited = await context.newPage();
+  try {
+    await invited.goto(`/join-invitation?code=${invitation.code}`, {
+      waitUntil: "domcontentloaded",
+    });
+    await invited
+      .getByRole("button", { name: "Create an account to join", exact: true })
+      .click();
+    const google = invited.getByRole("button", {
+      name: "Continue with Google",
+      exact: true,
+    });
+    await expect(google).toBeEnabled({ timeout: 30000 });
+    const firstPopup = invited.waitForEvent("popup");
+    await google.click();
+    const cancelled = await firstPopup;
+    await expect(cancelled).toHaveURL(
+      /^http:\/\/localhost:9099\/emulator\/auth\/handler/,
+    );
+    await cancelled.close();
+    await expect(invited.getByRole("alert")).toContainText(
+      "closed before it finished",
+      { timeout: 15000 },
+    );
+    await expect(google).toBeEnabled();
+    const opened = invited.waitForEvent("popup");
+    await google.click();
+    const popup = await opened;
+    await expect(popup).toHaveURL(
+      /^http:\/\/localhost:9099\/emulator\/auth\/handler/,
+    );
+    await popup.waitForLoadState("domcontentloaded");
+    await popup.getByText("Add new account", { exact: true }).click();
+    await popup.locator("#email-input").fill(recipient);
+    await popup.locator("#display-name-input").fill("New Google invitee");
+    await popup.getByRole("button", { name: /Sign in with/ }).click();
+    await expect(
+      invited
+        .getByText(`Invitation code: ${invitation.code}`, { exact: true })
+        .filter({ visible: true }),
+    ).toBeVisible();
+    const user = await auth.getUserByEmail(recipient);
+    expect(
+      user.providerData.some(
+        (provider) => provider.providerId === "google.com",
+      ),
+    ).toBe(true);
+    expect((await db.doc(`users/${user.uid}`).get()).exists).toBe(false);
+    await invited
+      .getByRole("button", { name: "Join this family", exact: true })
+      .click();
+    await expect(
+      invited.getByText("Budget overview", { exact: true }),
+    ).toBeVisible();
+    expect(
+      (await db.doc(`users/${user.uid}`).get()).data().activeFamilyId,
+    ).toBe(owner.familyId);
+  } finally {
+    await context.close();
+  }
+});
+
+test("existing accounts receive invitation email and the explicit resend creates a fresh message without bypassing cooldown", async ({
+  page,
+}) => {
+  const owner = await seed("registered-recipient");
+  const recipient = await seed("already-registered", false);
+  const first = await emailInvitation(page, owner, recipient.email);
+  const messages = () =>
+    db
+      .collection("invitationTestMail")
+      .where("to", "==", recipient.email)
+      .get();
+  expect((await messages()).size).toBe(1);
+  await page
+    .getByRole("button", { name: "Send invitation email", exact: true })
+    .click();
+  await expect(
+    page.getByText("This invitation was sent earlier.", { exact: false }),
+  ).toBeVisible();
+  expect((await messages()).size).toBe(1);
+  await page
+    .getByRole("button", { name: "Send a new invitation", exact: true })
+    .click();
+  await expect(page.getByRole("alert")).toContainText("Wait one minute");
+  expect((await messages()).size).toBe(1);
+  const hash = createHash("sha256")
+    .update(`${owner.familyId}:${recipient.email}`)
+    .digest("hex");
+  const { Timestamp } = backend("firebase-admin/firestore");
+  await db
+    .doc(`invitationMailLimits/recipient_${hash}`)
+    .update({ sentAt: Timestamp.fromMillis(Date.now() - 60001) });
+  await page
+    .getByRole("button", { name: "Send invitation email", exact: true })
+    .click();
+  await expect.poll(async () => (await messages()).size).toBe(2);
+  const mail = await messages();
+  const codes = mail.docs.map(
+    (doc) => doc.data().text.match(/Invitation code: (\d{8})/)[1],
+  );
+  expect(new Set(codes).size).toBe(2);
+  expect(codes).toContain(first.code);
+  expect((await auth.getUserByEmail(recipient.email)).uid).toBe(recipient.uid);
+  expect((await db.doc(`users/${recipient.uid}`).get()).exists).toBe(false);
 });

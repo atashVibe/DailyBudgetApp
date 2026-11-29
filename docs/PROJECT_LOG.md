@@ -1,5 +1,12 @@
 # DailyBudget Project Log
 
+## Google invitation signup and recurring expenses — November 28, 2026
+
+Owner's iPhone invitation opened login; Google did not finish and showed no message, while Create account had no Google option. Added a shared Google signup action, safe visible Google-interruption feedback, and an explicit fresh-invitation send. The backend does not exclude registered recipients; the existing UI could reuse an old deduplicated send request even after reopening its retained drawer screen. Preserve request idempotency and recipient cooldown. See `docs/GOOGLE_INVITATION_SIGNUP.md`; real iPhone OAuth/inbox testing remains required. Do not reset SMTP secrets or Firebase email-template settings solely for this client fix.
+
+Owner also requests an entry-card recurring-expense control with frequency and duration, and explicitly chose **Add automatically on the due date**. Implement through Firebase so schedules work while the app is closed, preserve existing required-receipt and family-access rules, and prevent duplicate due entries. This is a separate feature, not a change to allowance/spending calculations. Prepare all code/tests before asking the owner for its necessary cloud deployment.
+
+
 ## Dashboard visual/UX polish — November 24, 2026
 
 Owner supplied an explicit dashboard-only visual/UX brief. Shared UI changes are on `codex/dashboard-ux-polish`; follow `docs/DASHBOARD_UX_POLISH.md` for work order, financial-display boundaries and preview instructions. Keep data/services/routing and accounting calculations unchanged. The old ring used remaining earned allowance while its bar used full-month spending; the new bar preserves that spending percentage. Pace and daily guide are display-only derivations. Required receipts, uploads/retries, current defaults, edit/delete actions and access rules remain intact. No dependency or cloud deployment is needed for this UI-only update. Publish through the existing Pages workflow after validation.

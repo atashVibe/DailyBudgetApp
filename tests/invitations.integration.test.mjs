@@ -140,6 +140,32 @@ test("a verified active administrator emails a code and join link without granti
   assert.equal(invites.docs[0].data().status, "pending");
   assert.equal((await db.collection("familyMembers").get()).size, 2);
 });
+test("existing Firebase accounts receive invitations and a fresh request can resend after the cooldown", async () => {
+  const recipient = await auth.createUser({
+    email: `registered-${Date.now()}@example.test`,
+    emailVerified: true,
+    password: "EmulatorOnly123!",
+  });
+  const input = payload(recipient.email);
+  const first = await service.create(sender.uid, input);
+  assert.equal(first.status, "accepted");
+  assert.equal(mail.length, 1);
+  assert.equal(mail[0].to, recipient.email);
+  assert.equal((await auth.getUserByEmail(recipient.email)).uid, recipient.uid);
+  assert.equal((await db.doc(`users/${recipient.uid}`).get()).exists, false);
+  await service.create(sender.uid, input);
+  assert.equal(mail.length, 1);
+  await assert.rejects(
+    service.create(sender.uid, payload(recipient.email)),
+    (error) => error.status === 429,
+  );
+  now += 60001;
+  const second = await service.create(sender.uid, payload(recipient.email));
+  assert.equal(second.status, "accepted");
+  assert.notEqual(first.code, second.code);
+  assert.equal(mail.length, 2);
+  assert.equal((await auth.getUserByEmail(recipient.email)).uid, recipient.uid);
+});
 test("concurrent HTTP retries claim one invitation and send one email", async () => {
   const input = payload();
   const results = await Promise.all(

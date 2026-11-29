@@ -11,7 +11,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TouchableOpacity } from "react-native";
+import { Platform, TouchableOpacity, View } from "react-native";
 import Text from "./components/common/AppText";
 import { auth, db } from "../services/auth";
 import PolicyLinks from "../components/PolicyLinks";
@@ -21,6 +21,10 @@ import AppScreen from "./components/common/AppScreen";
 import AppTextInput from "./components/common/AppTextInput";
 import ModeToggle from "./components/common/ModeToggle";
 import PrimaryButton from "./components/common/PrimaryButton";
+import SocialLoginButton from "./components/common/SocialLoginButton";
+import { prepareGoogleSignIn, signInWithGoogle } from "../services/googleAuth";
+import { googleSignInMessage } from "../services/googleSignInMessages";
+import { uiStyles, uiTokens } from "./components/common/dashboardStyles";
 
 export default function SignupScreen() {
   const router = useRouter();
@@ -35,6 +39,51 @@ export default function SignupScreen() {
   const [inviteCode, setInviteCode] = useState("");
   const [loading, setLoading] = useState(false);
   const submitting = useRef(false);
+  const [googleReady, setGoogleReady] = useState(Platform.OS !== "web");
+  const [googlePreparation, setGooglePreparation] = useState(0);
+  const [googleSetupFailed, setGoogleSetupFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setGoogleSetupFailed(false);
+    void prepareGoogleSignIn()
+      .then(() => {
+        if (active) setGoogleReady(true);
+      })
+      .catch(() => {
+        if (active) setGoogleSetupFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [googlePreparation]);
+  const handleGoogleSignup = async () => {
+    if (submitting.current || !googleReady) return;
+    if (mode === "join" && !validInvitationCode(inviteCode)) {
+      setMessage("Enter a valid invitation code.");
+      return;
+    }
+    submitting.current = true;
+    setLoading(true);
+    setMessage("");
+    try {
+      const code = validInvitationCode(inviteCode)
+        ? inviteCode
+        : validInvitationCode(params.inviteCode)
+          ? params.inviteCode
+          : "";
+      // Firebase creates a missing Google identity or returns the existing UID.
+      // No family membership is created until the recipient explicitly joins.
+      await signInWithGoogle(Boolean(code));
+      if (code)
+        router.replace({ pathname: "/join-invitation", params: { code } });
+      else router.replace("/");
+    } catch (error) {
+      setMessage(googleSignInMessage(error));
+    } finally {
+      submitting.current = false;
+      setLoading(false);
+    }
+  };
   useEffect(() => {
     if (validInvitationCode(params.inviteCode)) {
       setMode("join");
@@ -278,6 +327,28 @@ export default function SignupScreen() {
           </Text>
         </>
       )}
+      <View style={{ marginBottom: 16 }}>
+        <SocialLoginButton
+          provider="google"
+          title="Continue with Google"
+          disabled={loading || !googleReady}
+          onPress={() => void handleGoogleSignup()}
+        />
+        <Text style={[uiStyles.helper, { textAlign: "center" }]}>
+          Use Google to create an account or sign in. No app password is needed.
+        </Text>
+        {googleSetupFailed ? (
+          <PrimaryButton
+            variant="text"
+            title="Retry Google sign-in preparation"
+            onPress={() => setGooglePreparation((value) => value + 1)}
+          />
+        ) : !googleReady ? (
+          <Text style={{ textAlign: "center", fontSize: 13 }}>
+            Preparing Google sign-in…
+          </Text>
+        ) : null}
+      </View>
       <ModeToggle mode={mode} onSelect={setMode} />
       {mode && (
         <>
@@ -340,18 +411,6 @@ export default function SignupScreen() {
             onPress={handleSignup}
             loading={loading}
           />
-          {message ? (
-            <Text
-              style={{
-                textAlign: "center",
-                marginTop: 12,
-                color: message.includes("success") ? "green" : "red",
-                fontSize: 16,
-              }}
-            >
-              {message}
-            </Text>
-          ) : null}
 
           <TouchableOpacity
             onPress={() =>
@@ -372,6 +431,19 @@ export default function SignupScreen() {
           </TouchableOpacity>
         </>
       )}
+      {message ? (
+        <Text
+          accessibilityRole="alert"
+          style={{
+            color: uiTokens.danger,
+            fontSize: 15,
+            marginTop: 12,
+            textAlign: "center",
+          }}
+        >
+          {message}
+        </Text>
+      ) : null}
       <PolicyLinks />
     </AppScreen>
   );

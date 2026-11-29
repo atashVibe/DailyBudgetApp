@@ -80,17 +80,19 @@ export default function InviteFamilyScreen() {
       setSendingEmail(false);
     }
   };
-  const create = (emailIt: boolean) =>
+  const create = (emailIt: boolean, fresh = false) =>
     run(async () => {
       const value = email.trim().toLowerCase();
       if (!canInvite || !validInvitationEmail(value)) return;
       if (
+        fresh ||
         !request.current ||
         request.current.email !== value ||
         request.current.role !== role
       )
         request.current = { email: value, role, id: Crypto.randomUUID() };
       const uid = auth.currentUser?.uid;
+      if (fresh) setResult(null);
       setSendingEmail(emailIt);
       const next = emailIt
         ? await sendFamilyInvitation(value, role, request.current.id)
@@ -99,7 +101,9 @@ export default function InviteFamilyScreen() {
       setResult(next);
       if (next.status === "accepted")
         setMessage(
-          `Invitation emailed to ${value}. If it is not in the inbox, check spam.`,
+          result?.code === next.code && !fresh
+            ? "This invitation was sent earlier. Choose Send a new invitation to email another code."
+            : `Invitation emailed to ${value}. If it is not in the inbox, check spam.`,
         );
       else if (next.status === "manual")
         setMessage(
@@ -107,7 +111,7 @@ export default function InviteFamilyScreen() {
         );
       else if (next.status === "expired" || next.status === "used")
         setMessage(
-          "This invitation is no longer pending. Change the email or reopen this screen to create a new one.",
+          "This invitation is no longer pending. Choose Send a new invitation for a fresh code.",
         );
       else if (next.status === "failed") {
         setMessageIsError(true);
@@ -236,6 +240,21 @@ export default function InviteFamilyScreen() {
             />
           </>
         )}
+        {result &&
+        ["accepted", "failed", "expired", "used"].includes(result.status) ? (
+          <View style={{ gap: 6 }}>
+            <PrimaryButton
+              variant="outline"
+              title="Send a new invitation"
+              disabled={working || !verified || !validInvitationEmail(email)}
+              onPress={() => void create(true, true)}
+            />
+            <Text style={{ fontSize: 13, color: uiTokens.muted }}>
+              Send a fresh code to this email, including existing DailyBudget
+              accounts. Wait one minute between emails to the same person.
+            </Text>
+          </View>
+        ) : null}
         {message ? (
           <Text
             accessibilityRole={messageIsError ? "alert" : undefined}
