@@ -1151,6 +1151,7 @@ test("Google account creation is available on signup and keeps a fresh invitatio
     await expect(popup).toHaveURL(
       /^http:\/\/localhost:9099\/emulator\/auth\/handler/,
     );
+    await popup.waitForLoadState("domcontentloaded");
     await popup.getByText("Add new account", { exact: true }).click();
     await popup.locator("#email-input").fill(recipient);
     await popup.locator("#display-name-input").fill("New Google invitee");
