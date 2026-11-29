@@ -82,7 +82,7 @@ export default function RecurringExpensesSection({
     setError("");
     setMessage("");
     try {
-      await changeRecurringExpense(uid, rule, action);
+      const result = await changeRecurringExpense(uid, rule, action);
       if (
         activeFamily.current !== rule.familyId ||
         auth.currentUser?.uid !== uid
@@ -90,11 +90,13 @@ export default function RecurringExpensesSection({
         return;
       setStop(null);
       setMessage(
-        action === "stop"
-          ? "Future repeats stopped. Earlier expenses stay."
-          : action === "pause"
-            ? "Repeats paused."
-            : "Repeats resumed. Dates during the pause are skipped.",
+        result.state === "completed"
+          ? "This schedule has ended. No future entries will be added."
+          : action === "stop"
+            ? "Future repeats stopped. Earlier expenses stay."
+            : action === "pause"
+              ? "Repeats paused."
+              : "Repeats resumed. Dates during the pause are skipped.",
       );
       setAttempt((v) => v + 1);
     } catch (err) {

@@ -362,6 +362,19 @@ test("invalid financial and recurrence settings are rejected before any write", 
   );
 });
 
+test("resuming after an inclusive end date completes the rule without adding paused expenses", async () => {
+  const created = await service.create(
+    owner,
+    payload({ frequency: "daily", endMode: "date", untilDate: "2027-02-01" }),
+  );
+  await action(owner, created.ruleId, "pause");
+  now = Date.UTC(2027, 1, 2);
+  const resumed = await action(member, created.ruleId, "resume");
+  assert.equal(resumed.state, "completed");
+  await service.processDue();
+  assert.equal((await entries()).size, 1);
+});
+
 test("other families, inactive members and stale confirmations cannot manage a schedule", async () => {
   const created = await service.create(owner, payload());
   await assert.rejects(service.list(outsider, familyId), (error) =>
