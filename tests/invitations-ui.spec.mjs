@@ -98,6 +98,27 @@ async function login(page, account, inviteCode, destination) {
     ),
   ).toBeVisible({ timeout: 30000 });
 }
+async function invitationContext(browser) {
+  const { viewport, userAgent, isMobile, hasTouch, deviceScaleFactor } =
+    test.info().project.use;
+  return browser.newContext({
+    viewport,
+    userAgent,
+    isMobile,
+    hasTouch,
+    deviceScaleFactor,
+    ignoreHTTPSErrors: true,
+  });
+}
+async function fullyInView(page, locator) {
+  await expect
+    .poll(async () => {
+      const box = await locator.boundingBox();
+      const height = await page.evaluate(() => window.innerHeight);
+      return Boolean(box && box.y >= 0 && box.y + box.height <= height);
+    })
+    .toBe(true);
+}
 async function emailInvitation(page, owner, recipient) {
   await login(page, owner);
   await page.goto("/settings", { waitUntil: "domcontentloaded" });
@@ -228,7 +249,7 @@ test("emailed code and link survive Google sign-in; joining is explicit and emai
         .get()
     ).size,
   ).toBe(1);
-  const context = await browser.newContext({ ignoreHTTPSErrors: true });
+  const context = await invitationContext(browser);
   const invited = await context.newPage();
   try {
     await invited.goto(`/join-invitation?code=${invitation.code}`, {
@@ -1119,8 +1140,25 @@ test("Google account creation is available on signup and keeps a fresh invitatio
   const owner = await seed("google-signup");
   const recipient = `google-signup-${run}@example.test`;
   const invitation = await emailInvitation(page, owner, recipient);
-  const context = await browser.newContext({ ignoreHTTPSErrors: true });
+  const context = await invitationContext(browser);
   const invited = await context.newPage();
+  await invited.setViewportSize({ width: 390, height: 640 });
+  let providerRequests = 0;
+  await invited.route(
+    "**/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp**",
+    async (route) => {
+      providerRequests++;
+      if (providerRequests > 1)
+        return route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: JSON.stringify({
+            error: { message: "EMULATOR_REDUNDANT_SIGN_IN_BLOCKED" },
+          }),
+        });
+      return route.continue();
+    },
+  );
   try {
     await invited.goto(`/join-invitation?code=${invitation.code}`, {
       waitUntil: "domcontentloaded",
@@ -1133,6 +1171,7 @@ test("Google account creation is available on signup and keeps a fresh invitatio
       exact: true,
     });
     await expect(google).toBeEnabled({ timeout: 30000 });
+    await fullyInView(invited, google);
     const firstPopup = invited.waitForEvent("popup");
     await google.click();
     const cancelled = await firstPopup;
@@ -1162,6 +1201,22 @@ test("Google account creation is available on signup and keeps a fresh invitatio
         .filter({ visible: true }),
     ).toBeVisible();
     const user = await auth.getUserByEmail(recipient);
+    expect(providerRequests).toBe(1);
+    await expect(
+      invited.getByText(`Signed in as ${recipient}.`, { exact: true }),
+    ).toBeVisible();
+    await expect(
+      invited.getByRole("button", { name: "Sign in to join", exact: true }),
+    ).toHaveCount(0);
+    // The app session survives a fresh page, before and after explicit joining.
+    await invited.reload({ waitUntil: "domcontentloaded" });
+    await expect(
+      invited.getByRole("button", { name: "Join this family", exact: true }),
+    ).toBeEnabled({ timeout: 30000 });
+    await expect(
+      invited.getByRole("button", { name: "Sign in to join", exact: true }),
+    ).toHaveCount(0);
+
     expect(
       user.providerData.some(
         (provider) => provider.providerId === "google.com",
@@ -1177,6 +1232,11 @@ test("Google account creation is available on signup and keeps a fresh invitatio
     expect(
       (await db.doc(`users/${user.uid}`).get()).data().activeFamilyId,
     ).toBe(owner.familyId);
+    await invited.reload({ waitUntil: "domcontentloaded" });
+    await expect(
+      invited.getByText("Budget overview", { exact: true }),
+    ).toBeVisible({ timeout: 30000 });
+    expect(providerRequests).toBe(1);
   } finally {
     await context.close();
   }
@@ -1225,4 +1285,100 @@ test("existing accounts receive invitation email and the explicit resend creates
   expect(codes).toContain(first.code);
   expect((await auth.getUserByEmail(recipient.email)).uid).toBe(recipient.uid);
   expect((await db.doc(`users/${recipient.uid}`).get()).exists).toBe(false);
+});
+
+test("invitation signup resets scrolling and keeps Google completely visible on a short phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  await page.goto("/join-invitation?code=12345678", {
+    waitUntil: "domcontentloaded",
+  });
+  await page
+    .getByRole("button", { name: "Create an account to join", exact: true })
+    .click();
+  const google = page.getByRole("button", {
+    name: "Continue with Google",
+    exact: true,
+  });
+  await expect(google).toBeEnabled({ timeout: 30000 });
+  await fullyInView(page, google);
+  await page.screenshot({
+    path: test.info().outputPath("google-signup-phone.png"),
+  });
+  await expect(
+    page.getByPlaceholder("Enter 8-digit invitation code"),
+  ).toHaveValue("12345678");
+  await page
+    .getByPlaceholder("Confirm your password", { exact: true })
+    .fill("EmulatorOnly123!");
+  await page
+    .getByRole("button", { name: "Back to sign in", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Create account", exact: true })
+    .click();
+  await expect(google).toBeEnabled({ timeout: 30000 });
+  await fullyInView(page, google);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > innerWidth,
+    ),
+  ).toBe(false);
+});
+
+test("a blocked family join shows an immediate standard dialog and keeps the existing account and invitation", async ({
+  page,
+  browser,
+}) => {
+  const owner = await seed("join-notice-owner");
+  const recipient = await seed("join-notice-admin");
+  const invitation = await emailInvitation(page, owner, recipient.email);
+  const context = await invitationContext(browser);
+  const invited = await context.newPage();
+  await invited.setViewportSize({ width: 390, height: 640 });
+  try {
+    await login(invited, recipient, invitation.code);
+    await invited
+      .getByRole("button", { name: "Join this family", exact: true })
+      .click();
+    const dialog = invited.getByRole("dialog", {
+      name: "Invitation needs attention",
+      exact: true,
+    });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("alert")).toContainText("only administrator");
+    await fullyInView(invited, dialog);
+    await invited.screenshot({
+      path: test.info().outputPath("join-notice-phone.png"),
+    });
+    await expect(
+      dialog.getByText(
+        "You can keep your account. Review your current family options before switching.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    expect(
+      (await db.doc(`users/${recipient.uid}`).get()).data().activeFamilyId,
+    ).toBe(recipient.familyId);
+    expect(
+      (await db.doc(`familyMembers/${owner.familyId}_${recipient.uid}`).get())
+        .exists,
+    ).toBe(false);
+    expect((await auth.getUser(recipient.uid)).uid).toBe(recipient.uid);
+    const pending = await db
+      .collection("invites")
+      .where("code", "==", invitation.code)
+      .get();
+    expect(pending.docs[0].data().status).toBe("pending");
+    await dialog
+      .getByRole("button", { name: "Stay on invitation", exact: true })
+      .click();
+    await expect(dialog).toHaveCount(0);
+    await expect(
+      invited.getByRole("button", { name: "Join this family", exact: true }),
+    ).toBeEnabled();
+  } finally {
+    await context.close();
+  }
 });

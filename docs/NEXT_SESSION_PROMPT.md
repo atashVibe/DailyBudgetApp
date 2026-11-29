@@ -4,6 +4,10 @@
 
 Owner's iPhone invitation opened login; Google did not finish and showed no message, while Create account had no Google option. Added a shared Google signup action, safe visible Google-interruption feedback, and an explicit fresh-invitation send. The backend does not exclude registered recipients; the existing UI could reuse an old deduplicated send request even after reopening its retained drawer screen. Preserve request idempotency and recipient cooldown. See `docs/GOOGLE_INVITATION_SIGNUP.md`; real iPhone OAuth/inbox testing remains required. Do not reset SMTP secrets or Firebase email-template settings solely for this client fix.
 
+### iPhone follow-up — November 28, 2026
+
+Owner confirms real invitation delivery to an existing account and successful Google account creation/join after deleting that older account. The remaining polish request is an immediate blocked-join notice, fully visible Google signup on short screens and no repeated sign-in after account creation. `codex/iphone-invitation-polish` uses the shared dialog/AuthCard, resets auth-page scrolling on focus, shows the current signed-in email and transfers Google's already authenticated same-project user into durable Auth with the public `updateCurrentUser` API, eliminating a second provider sign-in request. Last-admin guards, explicit family joining and destructive same-user reauthentication remain intact. See `docs/INVITATION_JOIN_POLISH.md`. Real iPhone retesting of this follow-up remains required; a frontend Pages publication is sufficient.
+
 Owner also requests an entry-card recurring-expense control with frequency and duration, and explicitly chose **Add automatically on the due date**. Implement through Firebase so schedules work while the app is closed, preserve existing required-receipt and family-access rules, and prevent duplicate due entries. This is a separate feature, not a change to allowance/spending calculations. Prepare all code/tests before asking the owner for its necessary cloud deployment.
 
 

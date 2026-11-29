@@ -11,13 +11,14 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, TouchableOpacity, View } from "react-native";
+import { Platform, View } from "react-native";
 import Text from "./components/common/AppText";
 import { auth, db } from "../services/auth";
 import PolicyLinks from "../components/PolicyLinks";
 import { validInvitationCode } from "../services/invitations";
 import { seedFinanceData } from "../services/seedFinanceData";
-import AppScreen from "./components/common/AppScreen";
+import AuthCard from "./components/common/AuthCard";
+import FormLabel from "./components/common/FormLabel";
 import AppTextInput from "./components/common/AppTextInput";
 import ModeToggle from "./components/common/ModeToggle";
 import PrimaryButton from "./components/common/PrimaryButton";
@@ -34,9 +35,13 @@ export default function SignupScreen() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
-  const [mode, setMode] = useState<"start" | "join" | null>(null);
+  const [mode, setMode] = useState<"start" | "join" | null>(
+    validInvitationCode(params.inviteCode) ? "join" : null,
+  );
   const [familyName, setFamilyName] = useState("");
-  const [inviteCode, setInviteCode] = useState("");
+  const [inviteCode, setInviteCode] = useState(
+    validInvitationCode(params.inviteCode) ? params.inviteCode : "",
+  );
   const [loading, setLoading] = useState(false);
   const submitting = useRef(false);
   const [googleReady, setGoogleReady] = useState(Platform.OS !== "web");
@@ -294,39 +299,12 @@ export default function SignupScreen() {
   };
 
   return (
-    <AppScreen
-      style={{
-        flex: 1,
-        backgroundColor: "#ffffff",
-        padding: 24,
-        justifyContent: "center",
-      }}
-    >
-      {!mode && (
-        <>
-          <Text
-            style={{
-              fontSize: 24,
-              fontWeight: "700",
-              textAlign: "center",
-              marginBottom: 12,
-            }}
-          >
-            Create account
-          </Text>
-
-          <Text
-            style={{
-              fontSize: 16,
-              textAlign: "center",
-              marginBottom: 32,
-              color: "#555",
-            }}
-          >
-            Do you want to start a new family budget or join an existing one?
-          </Text>
-        </>
-      )}
+    <AuthCard title="Create account">
+      <Text style={uiStyles.helper}>
+        {validInvitationCode(params.inviteCode)
+          ? "Create your account to join the invited family."
+          : "Use Google, or choose a family option and create an account with email."}
+      </Text>
       <View style={{ marginBottom: 16 }}>
         <SocialLoginButton
           provider="google"
@@ -349,12 +327,14 @@ export default function SignupScreen() {
           </Text>
         ) : null}
       </View>
-      <ModeToggle mode={mode} onSelect={setMode} />
+      {!validInvitationCode(params.inviteCode) ? (
+        <ModeToggle mode={mode} onSelect={setMode} />
+      ) : null}
       {mode && (
         <>
           {mode === "start" && (
             <>
-              <Text style={{ marginBottom: 8, fontSize: 16 }}>Family name</Text>
+              <FormLabel>Family name</FormLabel>
               <AppTextInput
                 placeholder="Example: Smith Family"
                 value={familyName}
@@ -365,7 +345,7 @@ export default function SignupScreen() {
 
           {mode === "join" && (
             <>
-              <Text style={{ marginBottom: 8, fontSize: 16 }}>Invite code</Text>
+              <FormLabel>Invite code</FormLabel>
               <AppTextInput
                 placeholder="Enter 8-digit invitation code"
                 value={inviteCode}
@@ -378,7 +358,7 @@ export default function SignupScreen() {
             </>
           )}
 
-          <Text style={{ marginBottom: 8, fontSize: 16 }}>Email</Text>
+          <FormLabel>Email</FormLabel>
           <AppTextInput
             placeholder="Enter your email"
             autoCapitalize="none"
@@ -387,7 +367,7 @@ export default function SignupScreen() {
             onChangeText={setEmail}
           />
 
-          <Text style={{ marginBottom: 8, fontSize: 16 }}>Password</Text>
+          <FormLabel>Password</FormLabel>
           <AppTextInput
             placeholder="Create a password"
             secureTextEntry
@@ -395,9 +375,7 @@ export default function SignupScreen() {
             onChangeText={setPassword}
           />
 
-          <Text style={{ marginBottom: 8, fontSize: 16 }}>
-            Confirm Password
-          </Text>
+          <FormLabel>Confirm password</FormLabel>
           <AppTextInput
             placeholder="Confirm your password"
             secureTextEntry
@@ -406,29 +384,23 @@ export default function SignupScreen() {
           />
 
           <PrimaryButton
-            variant="text"
             title="Create account"
             onPress={handleSignup}
             loading={loading}
           />
 
-          <TouchableOpacity
+          <PrimaryButton
+            title="Back to sign in"
+            variant="text"
+            disabled={loading}
             onPress={() =>
-              router.push(
+              router.replace(
                 validInvitationCode(inviteCode)
                   ? { pathname: "/login", params: { inviteCode } }
                   : "/login",
               )
             }
-            style={{
-              padding: 16,
-              borderRadius: 10,
-              alignItems: "center",
-              marginTop: 12,
-            }}
-          >
-            <Text style={{ color: "#111", fontSize: 16 }}>Back to sign in</Text>
-          </TouchableOpacity>
+          />
         </>
       )}
       {message ? (
@@ -445,6 +417,6 @@ export default function SignupScreen() {
         </Text>
       ) : null}
       <PolicyLinks />
-    </AppScreen>
+    </AuthCard>
   );
 }

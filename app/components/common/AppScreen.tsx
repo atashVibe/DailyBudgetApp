@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useCallback, useImperativeHandle, useRef } from "react";
+import { useFocusEffect } from "@react-navigation/native";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,12 +12,25 @@ import { uiTokens } from "./dashboardStyles";
 type Props = {
   children: React.ReactNode;
   style?: ViewStyle;
+  resetScrollOnFocus?: boolean;
 };
 
 const AppScreen = React.forwardRef<ScrollView, Props>(function AppScreen(
-  { children, style },
+  { children, style, resetScrollOnFocus = false },
   ref,
 ) {
+  const scrollRef = useRef<ScrollView>(null);
+  useImperativeHandle(ref, () => scrollRef.current!, []);
+  useFocusEffect(
+    useCallback(() => {
+      if (!resetScrollOnFocus) return;
+      const frame = requestAnimationFrame(() => {
+        scrollRef.current?.scrollTo({ x: 0, y: 0, animated: false });
+        if (Platform.OS === "web") window.scrollTo(0, 0);
+      });
+      return () => cancelAnimationFrame(frame);
+    }, [resetScrollOnFocus]),
+  );
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: uiTokens.page }}>
       <KeyboardAvoidingView
@@ -25,7 +39,7 @@ const AppScreen = React.forwardRef<ScrollView, Props>(function AppScreen(
         style={{ flex: 1 }}
       >
         <ScrollView
-          ref={ref}
+          ref={scrollRef}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           contentContainerStyle={[

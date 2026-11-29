@@ -12,7 +12,7 @@ export default function AuthCard({
   children: ReactNode;
 }) {
   return (
-    <AppScreen style={{ justifyContent: "center" }}>
+    <AppScreen resetScrollOnFocus style={{ justifyContent: "center" }}>
       <View
         style={{ width: "100%", maxWidth: 480, alignSelf: "center", gap: 16 }}
       >

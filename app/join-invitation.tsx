@@ -1,3 +1,4 @@
+import { useFocusEffect } from "@react-navigation/native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   onAuthStateChanged,
@@ -5,46 +6,66 @@ import {
   signOut,
   type User,
 } from "firebase/auth";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Platform, View } from "react-native";
 import Text from "./components/common/AppText";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { auth } from "../services/auth";
-import { joinFamilyWithCode } from "../services/families";
+import { FamilyActionError, joinFamilyWithCode } from "../services/families";
 import { validInvitationCode } from "../services/invitations";
 import { emailActionSettings } from "../services/appLinks";
 import AuthCard from "./components/common/AuthCard";
 import PrimaryButton from "./components/common/PrimaryButton";
+import SettingsSheet from "./components/common/SettingsSheet";
+import { uiStyles, uiTokens } from "./components/common/dashboardStyles";
 
 export default function JoinInvitationScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ code?: string }>();
   const code = validInvitationCode(params.code) ? params.code : "";
-  const [user, setUser] = useState<User | null>(null);
-  const [ready, setReady] = useState(false);
+  const [user, setUser] = useState<User | null>(auth.currentUser);
+  const [ready, setReady] = useState(Boolean(auth.currentUser));
   const lock = useRef(false);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState("");
-  const [verified, setVerified] = useState(false);
-  useEffect(
-    () =>
-      onAuthStateChanged(auth, (current) => {
+  const [verified, setVerified] = useState(
+    auth.currentUser?.emailVerified === true,
+  );
+  const [joinError, setJoinError] = useState("");
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      setReady(Boolean(auth.currentUser));
+      setJoinError("");
+      setMessage("");
+      const sync = (current: User | null) => {
+        if (!active) return;
         setUser(current);
         setVerified(current?.emailVerified === true);
         setReady(true);
-        setMessage("");
-      }),
-    [],
+      };
+      if (auth.currentUser) sync(auth.currentUser);
+      const unsubscribe = onAuthStateChanged(auth, sync);
+      return () => {
+        active = false;
+        unsubscribe();
+      };
+    }, []),
   );
   const run = async (action: () => Promise<void>) => {
     if (lock.current) return;
     lock.current = true;
     setWorking(true);
     setMessage("");
+    setJoinError("");
     try {
       await action();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Please retry.");
+      setJoinError(
+        error instanceof FamilyActionError
+          ? error.message
+          : "We could not finish this invitation step. Check your connection and try again.",
+      );
     } finally {
       lock.current = false;
       setWorking(false);
@@ -58,7 +79,7 @@ export default function JoinInvitationScreen() {
       await current.getIdToken(true);
       if (!current.emailVerified) {
         setVerified(false);
-        setMessage("Verify your email before joining this family.");
+        setJoinError("Verify your email before joining this family.");
         return;
       }
       await joinFamilyWithCode(
@@ -82,10 +103,11 @@ export default function JoinInvitationScreen() {
         ) : (
           <>
             <Text style={{ lineHeight: 24 }}>
-              Sign in or create an account with the email address that received
-              this invitation. The code expires 10 minutes after it was created.
+              {user
+                ? `Signed in as ${user.email || "your current account"}.`
+                : "Sign in or create an account with the email address that received this invitation."}
             </Text>
-            <Text selectable style={{ fontSize: 24, fontWeight: "700" }}>
+            <Text selectable style={{ fontSize: 18, fontWeight: "600" }}>
               Invitation code: {code}
             </Text>
             <Text style={{ lineHeight: 24 }}>
@@ -119,9 +141,6 @@ export default function JoinInvitationScreen() {
               </>
             ) : (
               <>
-                <Text>
-                  Signed in as {user.email || "your current account"}.
-                </Text>
                 {!verified && (
                   <>
                     <Text style={{ lineHeight: 24 }}>
@@ -189,22 +208,50 @@ export default function JoinInvitationScreen() {
                     })
                   }
                 />
-                {message.includes("only administrator") && (
-                  <PrimaryButton
-                    title="Review current family options"
-                    onPress={() => router.push("/(drawer)/join-family")}
-                  />
-                )}
               </>
             )}
           </>
         )}
         {message ? (
-          <Text accessibilityLiveRegion="polite" style={{ lineHeight: 24 }}>
+          <Text accessibilityLiveRegion="polite" style={uiStyles.helper}>
             {message}
           </Text>
         ) : null}
       </View>
+      <SettingsSheet
+        visible={Boolean(joinError)}
+        title="Invitation needs attention"
+        onClose={() => setJoinError("")}
+      >
+        <Text
+          accessibilityRole="alert"
+          style={[uiStyles.body, { color: uiTokens.dangerText }]}
+        >
+          {joinError}
+        </Text>
+        {joinError.includes("only administrator") ? (
+          <>
+            <Text style={uiStyles.helper}>
+              You can keep your account. Review your current family options
+              before switching.
+            </Text>
+            <PrimaryButton
+              title="Review current family options"
+              onPress={() => {
+                setJoinError("");
+                router.push("/(drawer)/join-family");
+              }}
+            />
+            <PrimaryButton
+              title="Stay on invitation"
+              variant="text"
+              onPress={() => setJoinError("")}
+            />
+          </>
+        ) : (
+          <PrimaryButton title="OK" onPress={() => setJoinError("")} />
+        )}
+      </SettingsSheet>
     </AuthCard>
   );
 }
