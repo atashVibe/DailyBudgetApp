@@ -1,4 +1,3 @@
-import { FontAwesome } from "@expo/vector-icons";
 import { useFocusEffect, useIsFocused } from "@react-navigation/native";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -18,42 +17,10 @@ import AppScreen from "./components/common/AppScreen";
 import AppTextInput from "./components/common/AppTextInput";
 import PrimaryButton from "./components/common/PrimaryButton";
 
+import SocialLoginButton from "./components/common/SocialLoginButton";
+import { googleSignInMessage } from "../services/googleSignInMessages";
+
 const APPLE_SIGN_IN_ENABLED = false;
-
-type SocialLoginButtonProps = {
-  provider: "google" | "apple";
-  title: string;
-  disabled: boolean;
-  onPress: () => void;
-};
-
-function SocialLoginButton({
-  provider,
-  title,
-  disabled,
-  onPress,
-}: SocialLoginButtonProps) {
-  return (
-    <TouchableOpacity
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      activeOpacity={0.75}
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.socialButton, disabled && styles.disabledButton]}
-    >
-      <View style={styles.socialButtonContent}>
-        <FontAwesome
-          name={provider}
-          size={22}
-          color={provider === "google" ? "#4285F4" : "#111111"}
-          style={styles.socialIcon}
-        />
-        <Text style={styles.socialButtonText}>{title}</Text>
-      </View>
-    </TouchableOpacity>
-  );
-}
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -166,34 +133,8 @@ export default function LoginScreen() {
 
       await signInWithGoogle(Boolean(inviteCode));
       destination();
-    } catch (error: any) {
-      console.log(error);
-
-      if (auth.currentUser) {
-        setMessage("");
-        destination();
-      } else if (
-        error?.code === "auth/popup-closed-by-user" ||
-        error?.code === "auth/cancelled-popup-request"
-      ) {
-        setMessage("");
-      } else if (error?.code === "auth/popup-blocked") {
-        setMessage("Please allow pop-ups to continue with Google.");
-      } else if (error?.code === "auth/network-request-failed") {
-        setMessage("Check your connection, then try Google sign-in again.");
-      } else if (error?.code === "auth/unauthorized-domain") {
-        setMessage("Google sign-in is not allowed on this website yet.");
-      } else if (error?.code === "auth/operation-not-allowed") {
-        setMessage("Google sign-in is not enabled yet.");
-      } else if (
-        error?.code === "auth/account-exists-with-different-credential"
-      ) {
-        setMessage(
-          "An account already exists with this email. Use its original sign-in method.",
-        );
-      } else {
-        setMessage("Google sign-in failed. Please try again.");
-      }
+    } catch (error: unknown) {
+      setMessage(googleSignInMessage(error));
     } finally {
       signInPending.current = false;
       setLoading(false);
@@ -371,6 +312,8 @@ export default function LoginScreen() {
 
         {message ? (
           <Text
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
             style={{
               textAlign: "center",
               marginBottom: 12,
@@ -400,31 +343,6 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  socialButton: {
-    height: 58,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    borderRadius: 29,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  socialButtonContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  socialIcon: {
-    width: 30,
-    textAlign: "center",
-    marginRight: 8,
-  },
-  socialButtonText: {
-    color: "#111111",
-    fontSize: 17,
-    fontWeight: "600",
-  },
   disabledButton: {
     opacity: 0.55,
   },
