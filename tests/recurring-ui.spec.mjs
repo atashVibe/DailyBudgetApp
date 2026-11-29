@@ -291,7 +291,7 @@ test("an uncertain save keeps the settings and a retry confirms the same schedul
       status: 503,
       contentType: "application/json",
       body: JSON.stringify({
-        error:
+        message:
           "The result could not be confirmed. Retry with the same settings.",
       }),
     });
