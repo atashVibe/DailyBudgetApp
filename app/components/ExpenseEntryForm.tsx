@@ -32,8 +32,19 @@ import PrimaryButton from "./common/PrimaryButton";
 import InfoButton from "../../components/InfoButton";
 import Toast from "./common/Toast";
 
+import FormToggle from "./common/FormToggle";
+import RecurringExpenseFields from "./RecurringExpenseFields";
+import RecurringExpensesSection from "./RecurringExpensesSection";
+import {
+  createRecurringExpense,
+  deviceTimeZone,
+  emptyRecurrence,
+  newRecurringRequestId,
+} from "../../services/recurringExpenses";
+
 type Entry = {
   id: string;
+  recurringRuleId?: string;
   amount: number;
   budgetAreaId?: string;
   categoryId?: string;
@@ -85,6 +96,12 @@ export default function ExpenseEntryForm({
     const frame = requestAnimationFrame(onEditReady);
     return () => cancelAnimationFrame(frame);
   }, [entryToEdit, onEditReady]);
+  const [recurrence, setRecurrence] = useState(emptyRecurrence);
+  const [timeZone] = useState(deviceTimeZone);
+  const [scheduleRefresh, setScheduleRefresh] = useState(0);
+  const recurringRequest = useRef<{ fingerprint: string; id: string } | null>(
+    null,
+  );
   const [amount, setAmount] = useState("");
   const [selectedBudgetAreaId, setSelectedBudgetAreaId] = useState("");
   const { budgetAreas } = useBudgetAreas(familyId);
@@ -120,6 +137,16 @@ export default function ExpenseEntryForm({
     (category) => category.id === selectedCategoryId,
   );
   const requiresReceipt = selectedCategory?.requiresReceipt === true;
+  useEffect(() => {
+    setRecurrence(emptyRecurrence());
+    recurringRequest.current = null;
+  }, [familyId, entryToEdit?.id]);
+  useEffect(() => {
+    if (requiresReceipt || selectedCategory?.type !== "expense")
+      setRecurrence((current) =>
+        current.enabled ? { ...current, enabled: false } : current,
+      );
+  }, [requiresReceipt, selectedCategory?.type]);
   const missingReceipt = requiresReceipt && !files.length && !existingReceiptId;
   useFocusEffect(
     useCallback(() => {
@@ -171,7 +198,7 @@ export default function ExpenseEntryForm({
     };
   }, [familyId, entryToEdit?.id]);
   const chooseAttachment = async () => {
-    if (saving || choosing) return;
+    if (saving || choosing || recurrence.enabled) return;
     setChoosing(true);
     setMessage("");
     try {
@@ -275,7 +302,53 @@ export default function ExpenseEntryForm({
     setSaving(true);
     setMessage("");
     try {
-      if (entryToEdit?.id) {
+      let confirmation = entryToEdit ? "Entry updated" : "Entry added";
+      if (recurrence.enabled && !entryToEdit) {
+        if (
+          files.length ||
+          draft.current ||
+          requiresReceipt ||
+          selectedCategory.type !== "expense"
+        )
+          throw new Error(
+            "Automatic repeats need an expense category without required receipts. Remove selected receipts first.",
+          );
+        const input = {
+          familyId,
+          amount: entryData.amount,
+          note,
+          budgetAreaId: selectedBudgetAreaId,
+          categoryId: selectedCategoryId,
+          startDate: date,
+          timeZone,
+          frequency: recurrence.frequency,
+          endMode: recurrence.endMode,
+          count: Number(recurrence.count),
+          untilDate: recurrence.untilDate,
+        };
+        const fingerprint = JSON.stringify([user.uid, input]);
+        if (recurringRequest.current?.fingerprint !== fingerprint)
+          recurringRequest.current = {
+            fingerprint,
+            id: newRecurringRequestId(),
+          };
+        const result = await createRecurringExpense(user.uid, {
+          ...input,
+          requestId: recurringRequest.current.id,
+        });
+        if (
+          currentFamily.current !== familyId ||
+          auth.currentUser?.uid !== user.uid
+        )
+          throw new Error(
+            "Your account or family changed. Check recurring expenses in the original family.",
+          );
+        confirmation = result.posted
+          ? "Entry added and repeats scheduled"
+          : "Repeats scheduled. Spending changes on due dates.";
+        recurringRequest.current = null;
+        setRecurrence(emptyRecurrence());
+      } else if (entryToEdit?.id) {
         for (const file of files)
           await uploadReceipt(file, entryToEdit.id, (percent) =>
             setUploadProgress(`Uploading ${file.name}: ${percent}%`),
@@ -341,7 +414,7 @@ export default function ExpenseEntryForm({
       } else {
         await addEntry({ userId: user.uid, familyId, ...entryData });
       }
-      setToast(entryToEdit ? "Entry updated" : "Entry added");
+      setToast(confirmation);
       setAmountError("");
       setAmount("");
       setNote("");
@@ -360,6 +433,7 @@ export default function ExpenseEntryForm({
       busy.current = false;
       setSaving(false);
       setUploadProgress("");
+      if (recurrence.enabled) setScheduleRefresh((value) => value + 1);
     }
   };
 
@@ -572,12 +646,14 @@ export default function ExpenseEntryForm({
               onPress={() => void chooseAttachment()}
               disabled={
                 saving ||
+                recurrence.enabled ||
                 choosing ||
                 files.length >= receiptAccess.limits.maxReceiptsPerTransaction
               }
               accessibilityState={{
                 disabled:
                   saving ||
+                  recurrence.enabled ||
                   choosing ||
                   files.length >=
                     receiptAccess.limits.maxReceiptsPerTransaction,
@@ -595,6 +671,7 @@ export default function ExpenseEntryForm({
                 gap: 4,
                 opacity:
                   saving ||
+                  recurrence.enabled ||
                   choosing ||
                   files.length >= receiptAccess.limits.maxReceiptsPerTransaction
                     ? 0.5
@@ -746,6 +823,55 @@ export default function ExpenseEntryForm({
         value={note}
         onChangeText={setNote}
       />
+      {!entryToEdit && selectedCategory?.type === "expense" ? (
+        <View style={{ marginBottom: 12 }}>
+          <FormToggle
+            label="Recurring expense"
+            value={recurrence.enabled}
+            disabled={
+              saving ||
+              choosing ||
+              requiresReceipt ||
+              files.length > 0 ||
+              Boolean(draft.current)
+            }
+            onChange={(enabled) =>
+              setRecurrence((current) => ({ ...current, enabled }))
+            }
+          />
+          {requiresReceipt ? (
+            <Text style={ui.detail}>
+              This category requires an individual receipt. Add each expense
+              separately.
+            </Text>
+          ) : files.length || draft.current ? (
+            <Text style={ui.detail}>
+              {files.length
+                ? "Remove selected receipts before scheduling repeats."
+                : "Finish or check the pending receipt entry before scheduling repeats."}
+            </Text>
+          ) : null}
+          {recurrence.enabled ? (
+            <>
+              <RecurringExpenseFields
+                value={recurrence}
+                onChange={setRecurrence}
+                timeZone={timeZone}
+                disabled={saving}
+              />
+              <Text style={ui.detail}>
+                Start today or on a future date. Receipts can be attached to
+                each entry after it is added.
+              </Text>
+            </>
+          ) : null}
+        </View>
+      ) : null}
+      {entryToEdit?.recurringRuleId ? (
+        <Text style={[ui.detail, { marginBottom: 12 }]}>
+          Changes apply only to this entry. Manage future repeats below.
+        </Text>
+      ) : null}
       <PrimaryButton
         title={entryToEdit ? "Update entry" : "Add entry"}
         onPress={handleSave}
@@ -775,6 +901,10 @@ export default function ExpenseEntryForm({
         </Text>
       ) : null}
       <Toast inline message={toast} onDismiss={dismissToast} />
+      <RecurringExpensesSection
+        familyId={familyId}
+        refreshSignal={(refreshSignal || 0) + scheduleRefresh}
+      />
     </View>
   );
 }

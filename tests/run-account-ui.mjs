@@ -106,6 +106,7 @@ try {
         process.env.INVITATIONS_UI_CONFIG ||
           "playwright.invitations.config.mjs",
         process.env.ACCOUNTS_UI_CONFIG || "playwright.accounts.config.mjs",
+        "playwright.recurring.config.mjs",
       ];
   for (const config of configs) {
     const runner = start([

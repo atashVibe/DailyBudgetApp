@@ -4,12 +4,14 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
+  onSnapshot,
   orderBy,
   query,
   where,
 } from "firebase/firestore";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, ScrollView, View } from "react-native";
+import { AppState, Platform, ScrollView, View } from "react-native";
 import Text from "../components/common/AppText";
 import { useDashboardBack } from "../../hooks/useDashboardBack";
 import {
@@ -35,6 +37,7 @@ import RecentEntriesList from "../components/RecentEntriesList";
 
 type Entry = {
   id: string;
+  recurringRuleId?: string;
   amount: number;
   type: string;
   budgetAreaId?: string;
@@ -196,6 +199,50 @@ export default function DashboardScreen() {
   );
 
   useEffect(() => {
+    const resume = () => {
+      if (Platform.OS !== "web" || document.visibilityState === "visible")
+        setRefreshSignal((value) => value + 1);
+    };
+    if (Platform.OS === "web") {
+      document.addEventListener("visibilitychange", resume);
+      window.addEventListener("online", resume);
+      return () => {
+        document.removeEventListener("visibilitychange", resume);
+        window.removeEventListener("online", resume);
+      };
+    }
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") resume();
+    });
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!familyId) return;
+    // A small live query notices cloud-posted expenses without repeatedly
+    // downloading the family's entire history or changing an entry draft.
+    let first = true;
+    return onSnapshot(
+      query(
+        collection(db, "entries"),
+        where("familyId", "==", familyId),
+        orderBy("createdAt", "desc"),
+        limit(1),
+      ),
+      () => {
+        if (first) {
+          first = false;
+          return;
+        }
+        setRefreshSignal((value) => value + 1);
+      },
+      () => {
+        /* Existing reads keep their visible retry path; resume reconnects. */
+      },
+    );
+  }, [familyId]);
+
+  useEffect(() => {
     if (!familyId) return;
     if (entriesFamily.current !== familyId) {
       entriesFamily.current = familyId;
@@ -233,6 +280,7 @@ export default function DashboardScreen() {
             categoryId: data.categoryId,
             note: String(data.note || ""),
             date: data.date,
+            recurringRuleId: data.recurringRuleId,
           };
         });
 

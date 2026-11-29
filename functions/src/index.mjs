@@ -19,6 +19,7 @@ import { createStoreVerifier } from "./store-verification.mjs";
 import { createStoreNotifications } from "./store-notifications.mjs";
 import { createFamilyMembershipService } from "./family-membership.mjs";
 import { GoogleAuth } from "google-auth-library";
+import { createRecurringExpenseService } from "./recurring-expenses.mjs";
 
 initializeApp();
 const region = process.env.RECEIPT_REGION || "us-west1";
@@ -50,6 +51,10 @@ const storeVerifier = createStoreVerifier({
     return Buffer.from(data.payload.data, "base64").toString("utf8");
   },
 });
+const recurring = createRecurringExpenseService({
+  db: getFirestore(),
+  auth: getAuth(),
+});
 const subscriptions = createSubscriptionService({
   db: getFirestore(),
   receipts: service,
@@ -73,6 +78,7 @@ export const receiptsApi = onRequest(
     getAuth(),
     subscriptions,
     createFamilyMembershipService({ db: getFirestore(), auth: getAuth() }),
+    recurring,
   ),
 );
 export const storeNotifications = onRequest(
@@ -100,12 +106,28 @@ export const receiptMaintenance = onSchedule(
     retryCount: 3,
   },
   async () => {
-    await subscriptions.reconcileDue();
-    await service.maintain();
-    await createInvitationService({
-      db: getFirestore(),
-      auth: getAuth(),
-    }).cleanup();
+    const results = await Promise.allSettled([
+      (async () => {
+        await subscriptions.reconcileDue();
+        await service.maintain();
+        await createInvitationService({
+          db: getFirestore(),
+          auth: getAuth(),
+        }).cleanup();
+      })(),
+      recurring.maintain(),
+    ]);
+    results.forEach((result, index) => {
+      if (result.status === "rejected")
+        console.error("Scheduled maintenance needs a retry", {
+          task: index === 0 ? "receipts" : "recurring",
+          code: Number.isInteger(result.reason?.code)
+            ? result.reason.code
+            : "unavailable",
+        });
+    });
+    if (results.some((result) => result.status === "rejected"))
+      throw new Error("Scheduled maintenance needs a retry.");
   },
 );
 

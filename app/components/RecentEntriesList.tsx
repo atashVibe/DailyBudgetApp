@@ -14,6 +14,7 @@ import PrimaryButton from "./common/PrimaryButton";
 
 type Entry = {
   id: string;
+  recurringRuleId?: string;
   amount: number;
   type: string;
   category: string;

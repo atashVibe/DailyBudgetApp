@@ -4,6 +4,16 @@
 
 The owner supplied configurable three-tier family prices/quotas, one-month Premium trial and 15% annual proposals, and chose direct Google Play/Apple billing. Trusted verification/quota/downgrade support is deployed with purchasing disabled, and the matching web UI is published. Actual store setup, native/device purchases and payment activation remain open. See `docs/SUBSCRIPTIONS_ADMIN.md`. The visual-only brief is merged and published, preserving existing services/accounting/deletion guards; see `docs/UI_POLISH.md` for files, exceptions and previews. No paid checkout or real invitation email delivery is claimed.
 
+## Automatic recurring expenses — November 28, 2026
+
+Owner chose automatic posting on due dates. Implementation is prepared separately from the published Google signup/invitation resend fix. See [recurring expense behavior and deployment](RECURRING_EXPENSES.md). Cloud deployment and a real scheduled posting must be verified before marking this delivery complete.
+
+- [x] Entry-card frequency and duration controls using shared components.
+- [x] Transactional cloud due-entry processing, month-end/leap-year calendar, family authorization and required-receipt protection.
+- [x] Pause/resume/stop with preserved history and individual occurrence edits.
+- [ ] Deploy reviewed API, maintenance worker, rules and indexes; then publish the matching frontend.
+- [ ] Verify a due posting while all family devices are closed, and repeat with a second family member.
+
 ## Milestone 2 checkpoint — v0.2
 
 [Milestone 2 release](https://github.com/atashVibe/DailyBudgetApp/releases/tag/v0.2) is the versioned web/source checkpoint for family receipts, corrected accounting/status rules, the reference dashboard/category icons and mobile sign-in/Edit recovery. Publication follows checks and the matching GitHub Pages deployment; the release page records the published tag. It does not stand for App Store/Google Play delivery or completion of every device/production gate below.

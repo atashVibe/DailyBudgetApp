@@ -13,3 +13,7 @@ The owner reports that Google did not finish from an iPhone invitation (no visib
 The isolated Firebase tests exercise new Google signup, cancellation/retry, preserved invitation code, explicit joining, registered-recipient delivery, fresh-message resend and cooldown protection in Chromium and iPhone-configured WebKit. The real SMTP transport/provider settings are unchanged. Browser emulators do not prove real Google OAuth or inbox delivery on the owner's physical iPhone. The owner supplied no error text or browser name; the new visible feedback makes an interrupted real-device attempt diagnosable. No raw OAuth/SMTP payload is displayed or logged by the new Google error handler.
 
 This is a frontend change plus test coverage, with no required Firebase deployment, secret rotation, provider reconfiguration or email-template change. The recurring-expense feature is separate and requires a reviewed cloud deployment; the owner chose automatic due-date posting.
+
+## Published checkpoint
+
+PR #24 merged at `b6235bba9eecaec6cca7bc37666545f0128c35c3`. Full CI `46219604027` and Pages `46220132237` succeeded; the live signup route and bundle were verified. The owner can refresh the existing app URL and retry a fresh invitation in a full iPhone browser. No backend deployment is needed for this part.
