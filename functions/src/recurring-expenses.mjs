@@ -570,7 +570,11 @@ export function createRecurringExpenseService({
         ...(input.note === undefined ? {} : { note: input.note }),
       };
       let index;
-      if (input.nextDueDate !== undefined || period !== d.frequency) {
+      if (
+        (input.nextDueDate !== undefined &&
+          input.nextDueDate !== d.nextDueDate) ||
+        period !== d.frequency
+      ) {
         const next = input.nextDueDate;
         if (!validDate(next) || next <= today)
           throw new ReceiptError(

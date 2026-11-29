@@ -640,6 +640,34 @@ test("editing an active cadence starts a future segment without reusing IDs or c
       .every((d) => d.data().amount === 18),
   );
 });
+test("amount-only edits preserve a month-end anchor when the form resubmits the same next date", async () => {
+  const created = await service.create(owner, payload());
+  const first = (await entries()).docs[0],
+    original = first.data();
+  const changed = await action(member, created.ruleId, "edit", {
+    amount: 18,
+    frequency: "monthly",
+    nextDueDate: "2027-02-28",
+    note: "Amount changed only",
+    requestId: randomUUID(),
+  });
+  assert.equal(changed.nextDueDate, "2027-02-28");
+  now = Date.UTC(2027, 1, 28, 12);
+  await service.processDue();
+  assert.equal((await rule(created.ruleId)).data().nextDueDate, "2027-03-31");
+  now = Date.UTC(2027, 2, 31, 12);
+  await service.processDue();
+  const posted = (await entries()).docs.map((d) => d.data());
+  assert.deepEqual(posted.map((d) => d.date).sort(), [
+    "2027-01-31",
+    "2027-02-28",
+    "2027-03-31",
+  ]);
+  assert.ok(
+    posted.filter((d) => d.date !== "2027-01-31").every((d) => d.amount === 18),
+  );
+  assert.deepEqual((await first.ref.get()).data(), original);
+});
 test("legacy schedules and creation retries stay compatible without a destructive migration", async () => {
   const input = payload(),
     created = await service.create(owner, input);

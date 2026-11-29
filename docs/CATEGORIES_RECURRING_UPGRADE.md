@@ -28,7 +28,7 @@ Firestore deployment adds two recurring-rule indexes, two pending indexes and a 
 
 ## Verification and release boundary
 
-The focused recurring integration suite passes 29 checks, including concurrent retries, calendar boundaries, legacy request replay, income, future-only edits, End/Restart, family isolation, pending receipts and cloud completion after upload. The browser suite covers the owner's 13 scenarios across normal/default entry types, administrator flags, management, historical preservation and a real emulator original upload. Broader regression/export and exact-head CI results are recorded in the final PR handoff.
+The focused recurring integration suite passes 30 checks, including concurrent retries, calendar boundaries, legacy request replay, income, future-only edits (including unchanged month-end anchors on amount-only edits), End/Restart, family isolation, pending receipts and cloud completion after upload. The browser suite covers the owner's 13 scenarios across normal/default entry types, administrator flags, management, historical preservation and a real emulator original upload. Broader regression/export and exact-head CI results are recorded in the final PR handoff.
 
 All automated cloud tests use the isolated demo project, not production accounts or receipts. JavaScript exports do not prove native builds or physical-device OAuth. Live due posting with devices closed and physical iPhone/Android acceptance remain release checks.
 
