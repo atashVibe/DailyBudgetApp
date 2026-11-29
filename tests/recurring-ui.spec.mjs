@@ -101,13 +101,13 @@ async function choose(page, label) {
   await page
     .getByRole("button", { name: "Entry category", exact: true })
     .click();
-  await page
-    .getByRole("dialog", {
-      name: "Choose category or transaction type",
-      exact: true,
-    })
-    .getByRole("radio", { name: label, exact: true })
-    .click();
+  const dialog = page.getByRole("dialog", {
+    name: "Choose category or transaction type",
+    exact: true,
+  });
+  await dialog.getByRole("radio", { name: label, exact: true }).click();
+  // iPhone WebKit cannot focus the underlying form until Modal's exit finishes.
+  await expect(dialog).not.toBeVisible();
 }
 async function createSchedule(
   page,
@@ -182,6 +182,9 @@ test("regular members use default transaction types without expense categories a
   ]) {
     await choose(page, label);
     await page.getByLabel("Entry amount", { exact: true }).fill(amount);
+    await expect(page.getByLabel("Entry amount", { exact: true })).toHaveValue(
+      amount,
+    );
     await page.getByRole("button", { name: "Add entry", exact: true }).click();
     await expect(page.getByLabel("Entry amount", { exact: true })).toHaveValue(
       "",
@@ -293,7 +296,16 @@ test("admins manage only expense categories and a mandatory recurrence flag keep
     page.getByLabel("Repeat frequency", { exact: true }),
   ).toHaveValue("monthly");
   await page.getByLabel("Entry amount", { exact: true }).fill("10");
+  await expect(page.getByLabel("Entry amount", { exact: true })).toHaveValue(
+    "10",
+  );
+  const saved = page.waitForResponse(
+    (r) =>
+      r.url() === "http://localhost:8791/recurring" &&
+      r.request().method() === "POST",
+  );
   await page.getByRole("button", { name: "Add entry", exact: true }).click();
+  expect((await saved).status()).toBe(200);
   await expect(page.getByLabel("Entry amount", { exact: true })).toHaveValue(
     "",
   );
