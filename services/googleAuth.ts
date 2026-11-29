@@ -51,7 +51,13 @@ function getGooglePopupAuth() {
 
 export async function prepareGoogleSignIn() {
   if (Platform.OS === "web")
-    await withTimeout(getGooglePopupAuth().authStateReady(), 20000);
+    await withTimeout(
+      Promise.all([
+        auth.authStateReady(),
+        getGooglePopupAuth().authStateReady(),
+      ]),
+      20000,
+    );
 }
 
 export async function prepareGoogleReauthentication(user: User) {
@@ -160,8 +166,34 @@ export const requestGoogleCredential = async (
 };
 
 export const signInWithGoogle = async (chooseAccount = false) => {
-  const credential = await requestGoogleCredential(undefined, chooseAccount);
-  return (await signInWithCredential(auth, credential)).user;
+  if (Platform.OS !== "web") {
+    const credential = await requestGoogleCredential(undefined, chooseAccount);
+    return (await signInWithCredential(auth, credential)).user;
+  }
+  const popupAuth = getGooglePopupAuth();
+  const provider = new GoogleAuthProvider();
+  if (chooseAccount) provider.setCustomParameters({ prompt: "select_account" });
+  try {
+    const result = await signInWithPopup(
+      popupAuth,
+      provider,
+      browserPopupRedirectResolver,
+    );
+    // The popup already authenticated this user in the same Firebase project.
+    // Copy that verified session into durable app persistence through Firebase's
+    // public API, instead of making a second sign-in request which can fail
+    // after Google has already created the account.
+    await updateCurrentUser(auth, result.user);
+    if (auth.currentUser?.uid !== result.user.uid)
+      throw Object.assign(
+        new Error("Your account changed. Please retry sign-in."),
+        { code: "ACCOUNT_CHANGED" },
+      );
+    return auth.currentUser;
+  } finally {
+    // This temporary, in-memory instance is separate from the durable session.
+    await signOut(popupAuth).catch(() => {});
+  }
 };
 export const signInWithApple = async () => {
   // Apple Login does not work on Android.
