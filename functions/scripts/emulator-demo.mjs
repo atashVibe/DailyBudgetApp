@@ -99,7 +99,7 @@ app.use(
     auth,
     createSubscriptionService({ db, receipts, verifier: {} }),
     createFamilyMembershipService({ db, auth }),
-    createRecurringExpenseService({ db, auth }),
+    createRecurringExpenseService({ db, auth, receipts }),
   ),
 );
 const { createServer } = await import("node:http");

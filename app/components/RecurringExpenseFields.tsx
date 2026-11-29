@@ -49,7 +49,9 @@ export default function RecurringExpenseFields({
       />
       {value.endMode === "count" ? (
         <View>
-          <FormLabel>Total entries, including the first</FormLabel>
+          <FormLabel>
+            Total scheduled transactions, including the first
+          </FormLabel>
           <AppTextInput
             accessibilityLabel="Total recurring entries"
             keyboardType="number-pad"
@@ -78,8 +80,9 @@ export default function RecurringExpenseFields({
       ) : null}
       <Text style={uiStyles.helper}>
         Added automatically on due dates, even when the app is closed. Uses{" "}
-        {timeZone}. Future entries are not added to spending early. Scheduled
-        entries may take up to an hour to appear.
+        {timeZone}. Future entries are not added to spending early. Due dates
+        are checked hourly. Receipt-required transactions wait for an
+        attachment.
       </Text>
     </View>
   );

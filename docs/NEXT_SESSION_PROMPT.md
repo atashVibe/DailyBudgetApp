@@ -1,5 +1,15 @@
 # DailyBudget Next-Session Prompt
 
+## Active: categories and family recurring upgrade — November 29, 2026
+
+The owner approved family-wide recurring management, pending receipt-required occurrences and an administrator-controlled mandatory-recurring flag (no automatic Subscriptions migration). PR #25 is being expanded on `codex/recurring-expenses`, including published main/PR #26 iPhone invitation polish. Earlier instructions to deploy `18cbebf` are superseded; use only the new exact reviewed hash supplied after regression checks and CI.
+
+Implemented expense-only category management, built-in Income/Refund/Cashback choices below a divider, recurring income, a dedicated family Recurring Expenses page, confirmed End/Restart, future-only edits, a separate upcoming forecast and receipt-pending completion/recovery through existing hourly maintenance. Invite remains in Family settings. Historical category IDs, archived labels, old recurring IDs/request hashes and accounting calculations are preserved. No destructive data migration or reseeding is needed. See [the behavior, compatibility and validation notes](CATEGORIES_RECURRING_UPGRADE.md) and [deployment order](RECURRING_EXPENSES.md).
+
+Focused recurring integration 29 and Chromium UI 6 checks pass; finance 14, backend unit 24, TypeScript, lint and web/Android/iOS JavaScript exports pass. The final PR #25 handoff is the source for broader regression results, exact-head GitHub CI and the reviewed deployment hash; do not claim production deployment or native-device proof. Owner-authenticated Cloud Shell is required for the reviewed receipt API, maintenance, rules and all five relevant indexes **before** frontend publication. No invitation SMTP/store redeployment, secrets or M2 tag change is needed. After publication, verify real due posting with devices closed and physical iPhone/Android flows.
+
+Older entries below are historical checkpoints; this section supersedes their recurring eligibility/management/deploy behavior. Receipt-required categories now produce Pending items instead of being rejected/paused, and ended schedules can restart with the same ID.
+
 ## Recurring expenses prepared; Google signup published — November 28, 2026
 
 PR #24 is merged at `b6235bba9eecaec6cca7bc37666545f0128c35c3`; full CI `46219604027` and Pages `46220132237` succeeded. The served entry bundle is `entry-7ae3f5380b43ecff57ef1e6281a2f8fb.js` (SHA256 `f362907721832d18b1c92f6e8c12fd000a81baf1cfeaa84df2c2b6dab0adb17b`), checked for shared Google signup, visible cancellation feedback and explicit fresh invitation resend. No Firebase deployment was needed. Physical iPhone Google OAuth and real registered-recipient email delivery still need owner retesting; no SMTP/template changes are requested.

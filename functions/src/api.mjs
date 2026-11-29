@@ -41,6 +41,24 @@ export function createReceiptApi(
   };
   if (recurring) {
     app.get(
+      "/recurring/forecast",
+      route(async (req, res) =>
+        res.json(
+          await recurring.forecast(
+            req.receiptUid,
+            req.query.familyId,
+            req.query.month,
+          ),
+        ),
+      ),
+    );
+    app.post(
+      "/recurring/pending/complete",
+      route(async (req, res) =>
+        res.json(await recurring.finalizePending(req.receiptUid, req.body)),
+      ),
+    );
+    app.get(
       "/recurring",
       route(async (req, res) =>
         res.json(await recurring.list(req.receiptUid, req.query.familyId)),

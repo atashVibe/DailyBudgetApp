@@ -11,6 +11,7 @@ import {
 import type { BudgetArea } from "../../../services/budgetAreas";
 import PrimaryButton from "../common/PrimaryButton";
 import AppTextInput from "../common/AppTextInput";
+import FormToggle from "../common/FormToggle";
 import SettingsSheet from "../common/SettingsSheet";
 import { uiStyles as s, uiTokens as t } from "../common/dashboardStyles";
 type Props = {
@@ -20,6 +21,9 @@ type Props = {
   newCategoryName: string;
   newCategoryType: CategoryType;
   newCategoryRequiresReceipt: boolean;
+  newCategoryRequiresRecurrence: boolean;
+  onNewCategoryRequiresRecurrenceChange: (v: boolean) => void;
+  onRecurrenceRequiredChange: (id: string, v: boolean) => Promise<boolean>;
   isAdmin: boolean;
   canRequireReceipts: boolean;
   onNewCategoryRequiresReceiptChange: (v: boolean) => void;
@@ -37,14 +41,13 @@ type Props = {
   onSetDefaultCategory: (id: string) => Promise<void>;
   onSaved?: () => void;
 };
-const types: CategoryType[] = ["income", "expense", "refund", "cashback"];
 export default function CategoriesSection(p: Props) {
   const [action, setAction] = useState<{
       mode: "manage" | "form";
       category?: Category;
     } | null>(null),
     [draftName, setDraftName] = useState(""),
-    [draftType, setDraftType] = useState<CategoryType>("expense"),
+    [recurring, setRecurring] = useState(false),
     [required, setRequired] = useState(false),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
@@ -52,7 +55,7 @@ export default function CategoriesSection(p: Props) {
     [iconCategory, setIconCategory] = useState<string | null>(null),
     [chosenIcons, setChosenIcons] = useState<Record<string, string>>({});
   const categories = p.categories.filter(
-      (c) => c.budgetAreaId === p.selectedBudgetAreaId,
+      (c) => c.budgetAreaId === p.selectedBudgetAreaId && c.type === "expense",
     ),
     area = p.budgetAreas.find((a) => a.id === p.selectedBudgetAreaId);
   const close = () => {
@@ -65,12 +68,13 @@ export default function CategoriesSection(p: Props) {
     setAction({ mode: "form", category });
     setError("");
     setDraftName(category?.name || "");
-    setDraftType(category?.type || "expense");
+    setRecurring(category?.requiresRecurrence === true);
     setRequired(category?.requiresReceipt === true);
     if (!category) {
       p.onNewCategoryNameChange("");
       p.onNewCategoryTypeChange("expense");
       p.onNewCategoryRequiresReceiptChange(false);
+      p.onNewCategoryRequiresRecurrenceChange(false);
     }
   };
   const archive = (category: Category) => {
@@ -120,7 +124,7 @@ export default function CategoriesSection(p: Props) {
     setError("");
     try {
       if (action?.category) {
-        if (!(await p.onEditCategory(action.category.id, name, draftType))) {
+        if (!(await p.onEditCategory(action.category.id, name, "expense"))) {
           setError("Could not save this category. Please retry.");
           return;
         }
@@ -130,6 +134,15 @@ export default function CategoriesSection(p: Props) {
         ) {
           setError(
             "The name was saved, but the receipt setting could not be changed. Please retry.",
+          );
+          return;
+        }
+        if (
+          recurring !== (action.category.requiresRecurrence === true) &&
+          !(await p.onRecurrenceRequiredChange(action.category.id, recurring))
+        ) {
+          setError(
+            "The category was saved, but its recurring setting needs a retry.",
           );
           return;
         }
@@ -193,8 +206,12 @@ export default function CategoriesSection(p: Props) {
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={s.name}>{category.name}</Text>
             <Text style={s.helper}>
-              {category.type.charAt(0).toUpperCase() + category.type.slice(1)}
-              {category.isDefault ? " · Default" : ""}
+              {[
+                category.requiresRecurrence ? "Recurring required" : "",
+                category.isDefault ? "Default" : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </Text>
           </View>
           <View
@@ -329,43 +346,20 @@ export default function CategoriesSection(p: Props) {
                 {error}
               </Text>
             ) : null}
-            <Text style={s.body}>Category type</Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {types.map((type) => (
-                <Pressable
-                  key={type}
-                  accessibilityRole="radio"
-                  accessibilityLabel={
-                    type.charAt(0).toUpperCase() + type.slice(1)
-                  }
-                  accessibilityState={{ checked: draftType === type }}
-                  aria-checked={draftType === type}
-                  onPress={() => {
-                    setDraftType(type);
-                    if (!action?.category) p.onNewCategoryTypeChange(type);
-                  }}
-                  style={{
-                    width: "47%",
-                    minHeight: 48,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    borderRadius: 12,
-                    borderWidth: 1,
-                    borderColor: draftType === type ? t.pressed : t.border,
-                    backgroundColor: draftType === type ? t.tint : t.card,
-                  }}
-                >
-                  <Text
-                    style={[
-                      s.body,
-                      { color: draftType === type ? t.tealText : t.text },
-                    ]}
-                  >
-                    {type.charAt(0).toUpperCase() + type.slice(1)}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
+            <FormToggle
+              label="Require recurring transactions"
+              value={recurring}
+              disabled={busy}
+              onChange={(value) => {
+                setRecurring(value);
+                if (!action?.category)
+                  p.onNewCategoryRequiresRecurrenceChange(value);
+              }}
+            />
+            <Text style={s.helper}>
+              New entries in this category must include a recurrence period.
+              Existing transactions stay unchanged.
+            </Text>
             <View style={[s.row, { justifyContent: "space-between" }]}>
               <Text style={s.body}>Require a receipt</Text>
               <Switch

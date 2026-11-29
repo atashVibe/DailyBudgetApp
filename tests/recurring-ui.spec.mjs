@@ -97,23 +97,34 @@ async function login(page, account, inviteCode, destination) {
     ),
   ).toBeVisible({ timeout: 30000 });
 }
-async function schedule(page, owner, date, count = "3") {
+async function choose(page, label) {
+  await page
+    .getByRole("button", { name: "Entry category", exact: true })
+    .click();
+  await page
+    .getByRole("dialog", {
+      name: "Choose category or transaction type",
+      exact: true,
+    })
+    .getByRole("radio", { name: label, exact: true })
+    .click();
+}
+async function createSchedule(
+  page,
+  owner,
+  { date = "2032-01-31", amount = "25.40" } = {},
+) {
   await login(page, owner);
-  await page.getByLabel("Entry amount", { exact: true }).fill("25.40");
+  await page.getByLabel("Entry amount", { exact: true }).fill(amount);
   await page.getByLabel("Entry date", { exact: true }).fill(date);
-  await page
-    .getByRole("switch", { name: "Recurring expense", exact: true })
-    .check();
-  await page
-    .getByLabel("Repeat frequency", { exact: true })
-    .selectOption("monthly");
-  await page
-    .getByLabel("Repeat duration", { exact: true })
-    .selectOption("count");
-  await page.getByLabel("Total recurring entries", { exact: true }).fill(count);
-  await page
-    .getByTestId("new-entry-card")
-    .screenshot({ path: "test-results/recurring-fields.png" });
+  const toggle = page.getByRole("switch", {
+    name: "Recurring transaction",
+    exact: true,
+  });
+  if (!(await toggle.isChecked())) await toggle.check();
+  await expect(
+    page.getByLabel("Repeat frequency", { exact: true }),
+  ).toHaveValue("monthly");
   const saved = page.waitForResponse(
     (r) =>
       r.url() === "http://localhost:8791/recurring" &&
@@ -131,188 +142,216 @@ async function schedule(page, owner, date, count = "3") {
       .get()
   ).docs[0];
 }
-test("a future recurring expense asks frequency and duration, leaves spending untouched, and supports pause/resume/stop", async ({
+async function manage(page) {
+  await page
+    .getByRole("button", { name: "Manage recurring expenses", exact: true })
+    .click();
+  await expect(
+    page.getByText("Upcoming recurring forecast", { exact: true }),
+  ).toBeVisible();
+}
+async function regularMember(owner, tag) {
+  const uid = `recui-${run}-${tag}`,
+    email = `${uid}@example.test`,
+    password = "EmulatorOnly123!";
+  await auth.createUser({ uid, email, password, emailVerified: true });
+  await db
+    .doc(`users/${uid}`)
+    .set({ email, activeFamilyId: owner.familyId, role: "member" });
+  await db.doc(`familyMembers/${owner.familyId}_${uid}`).set({
+    familyId: owner.familyId,
+    userId: uid,
+    email,
+    role: "member",
+    status: "active",
+  });
+  return { uid, email, password, familyId: owner.familyId };
+}
+test("regular members use default transaction types without expense categories and keep the accounting correct", async ({
   page,
 }) => {
-  const owner = await seed("future");
-  const rule = await schedule(page, owner, "2032-01-31");
-  expect(rule.data().nextDueDate).toBe("2032-01-31");
-  expect(rule.data().postedCount).toBe(0);
+  const owner = await seed("types"),
+    member = await regularMember(owner, "types-member");
+  await login(page, member);
+  const result = [];
+  for (const [label, amount, type] of [
+    ["Grocery", "40", "expense"],
+    ["Income", "50", "income"],
+    ["Refund", "5", "refund"],
+    ["Cashback", "2", "cashback"],
+  ]) {
+    await choose(page, label);
+    await page.getByLabel("Entry amount", { exact: true }).fill(amount);
+    await page.getByRole("button", { name: "Add entry", exact: true }).click();
+    await expect(page.getByLabel("Entry amount", { exact: true })).toHaveValue(
+      "",
+    );
+    const items = await db
+      .collection("entries")
+      .where("familyId", "==", owner.familyId)
+      .where("type", "==", type)
+      .get();
+    expect(items.size).toBe(1);
+    expect(items.docs[0].data().amount).toBe(Number(amount));
+    if (type !== "expense") expect(items.docs[0].data().categoryId).toBe("");
+    const expectedSpending = type === "expense" || type === "income" ? 40 : 35;
+    const days = await page.evaluate(() => {
+      const d = new Date();
+      return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    });
+    await expect
+      .poll(async () =>
+        Number(
+          await page
+            .getByRole("progressbar", {
+              name: "Monthly budget used",
+              exact: true,
+            })
+            .getAttribute("aria-valuenow"),
+        ),
+      )
+      .toBeCloseTo((expectedSpending / (30 * days)) * 100, 5);
+    result.push(
+      Number(
+        await page
+          .getByRole("progressbar", {
+            name: "Monthly budget used",
+            exact: true,
+          })
+          .getAttribute("aria-valuenow"),
+      ),
+    );
+  }
+  expect(result[1]).toBeCloseTo(result[0], 5);
+  expect(result[2]).toBeLessThan(result[1]);
+  expect(result[3]).toBeCloseTo(result[2], 5);
   expect(
     (
       await db
-        .collection("entries")
+        .collection("categories")
         .where("familyId", "==", owner.familyId)
         .get()
-    ).empty,
-  ).toBe(true);
-  await page
-    .getByRole("button", { name: "Recurring expenses", exact: true })
-    .click();
-  await expect(
-    page.getByText("Next: 2032-01-31", { exact: false }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Pause repeats", exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Resume repeats", exact: true }),
-  ).toBeVisible();
-  expect((await rule.ref.get()).data().state).toBe("paused");
-  await page
-    .getByRole("button", { name: "Resume repeats", exact: true })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Pause repeats", exact: true }),
-  ).toBeVisible();
-  await page.screenshot({
-    path: "test-results/recurring-phone.png",
-    fullPage: true,
-  });
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth > window.innerWidth,
-  );
-  expect(overflow).toBe(false);
-  await page.getByRole("button", { name: "Stop repeats", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Stop future entries", exact: true })
-    .click();
-  await expect(
-    page.getByText("No active recurring expenses.", { exact: true }),
-  ).toBeVisible();
-  expect((await rule.ref.get()).data().state).toBe("stopped");
+    ).size,
+  ).toBe(1);
+  await expect(page.getByText("+$50.00", { exact: true })).toBeVisible();
 });
-test("today's first recurring entry is added once and editing it keeps the future schedule unchanged", async ({
+test("admins manage only expense categories and a mandatory recurrence flag keeps the Monthly period enabled", async ({
   page,
 }) => {
-  const owner = await seed("today");
-  const today = await page.evaluate(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  });
-  const rule = await schedule(page, owner, today, "2");
-  const entries = await db
-    .collection("entries")
-    .where("familyId", "==", owner.familyId)
-    .get();
-  expect(entries.size).toBe(1);
-  expect(entries.docs[0].data().amount).toBe(25.4);
-  await page
-    .getByRole("button", { name: /Entry actions/ })
-    .first()
-    .click();
-  await page
-    .getByRole("button", { name: "Edit this entry", exact: true })
-    .click();
-  await expect(
-    page.getByText(
-      "Changes apply only to this entry. Manage future repeats below.",
-      { exact: true },
-    ),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("switch", { name: "Recurring expense", exact: true }),
-  ).toHaveCount(0);
-  await page.getByLabel("Entry amount", { exact: true }).fill("30");
-  await page.getByRole("button", { name: "Update entry", exact: true }).click();
-  await expect
-    .poll(async () => (await entries.docs[0].ref.get()).data().amount)
-    .toBe(30);
-  expect((await rule.ref.get()).data().amountCents).toBe(2540);
-  expect((await rule.ref.get()).data().postedCount).toBe(1);
-});
-test("required receipts disable repeats, income has no recurring toggle, and an end date can be chosen", async ({
-  page,
-}) => {
-  const owner = await seed("receipt");
-  await db
-    .doc(`categories/${owner.familyId}-category`)
-    .update({ requiresReceipt: true });
-  await db.doc(`categories/${owner.familyId}-income`).set({
+  const owner = await seed("required-period");
+  await db.doc(`categories/${owner.familyId}-old-income`).set({
     familyId: owner.familyId,
     budgetAreaId: `${owner.familyId}-area`,
-    name: "Salary",
+    name: "Legacy wages",
     type: "income",
     isArchived: false,
   });
   await login(page, owner);
+  await page.goto("/settings");
   await expect(
-    page.getByRole("switch", { name: "Recurring expense", exact: true }),
-  ).toBeDisabled();
-  await page
-    .getByLabel("Entry category", { exact: true })
-    .selectOption(`${owner.familyId}-income`);
-  await expect(
-    page.getByRole("switch", { name: "Recurring expense", exact: true }),
+    page.getByRole("button", {
+      name: "Category actions for Legacy wages",
+      exact: true,
+    }),
   ).toHaveCount(0);
-  await db
-    .doc(`categories/${owner.familyId}-category`)
-    .update({ requiresReceipt: false });
-  await page.reload();
+  await page.getByRole("button", { name: /Add category to / }).click();
   await expect(
-    page.getByRole("switch", { name: "Recurring expense", exact: true }),
-  ).toBeEnabled();
+    page.getByRole("radio", { name: "Income", exact: true }),
+  ).toHaveCount(0);
+  await page.getByLabel("Category name", { exact: true }).fill("Subscriptions");
   await page
-    .getByRole("switch", { name: "Recurring expense", exact: true })
+    .getByRole("switch", {
+      name: "Require recurring transactions",
+      exact: true,
+    })
     .check();
-  await page
-    .getByLabel("Repeat duration", { exact: true })
-    .selectOption("date");
+  await page.getByRole("button", { name: "Add category", exact: true }).click();
   await expect(
-    page.getByLabel("Recurring end date", { exact: true }),
+    page.getByRole("button", {
+      name: "Category actions for Subscriptions",
+      exact: true,
+    }),
   ).toBeVisible();
-  await page
-    .getByLabel("Recurring end date", { exact: true })
-    .fill("2032-12-31");
-  await page
-    .getByLabel("Repeat duration", { exact: true })
-    .selectOption("never");
-  await expect(
-    page.getByLabel("Recurring end date", { exact: true }),
-  ).toHaveCount(0);
-});
-test("an uncertain save keeps the settings and a retry confirms the same schedule without duplicating an expense", async ({
-  page,
-}) => {
-  const owner = await seed("retry");
-  await login(page, owner);
-  await page.getByLabel("Entry amount", { exact: true }).fill("9.99");
-  await page
-    .getByRole("switch", { name: "Recurring expense", exact: true })
-    .check();
-  let intercepted = false;
-  await page.route("http://localhost:8791/recurring", async (route) => {
-    if (route.request().method() !== "POST" || intercepted)
-      return route.continue();
-    intercepted = true;
-    const response = await route.fetch();
-    expect(response.status()).toBe(200);
-    await route.fulfill({
-      status: 503,
-      contentType: "application/json",
-      body: JSON.stringify({
-        message:
-          "The result could not be confirmed. Retry with the same settings.",
-      }),
-    });
+  const cats = await db
+    .collection("categories")
+    .where("familyId", "==", owner.familyId)
+    .where("name", "==", "Subscriptions")
+    .get();
+  expect(cats.size).toBe(1);
+  expect(cats.docs[0].data().requiresRecurrence).toBe(true);
+  expect(cats.docs[0].data().type).toBe("expense");
+  await page.goto("/dashboard");
+  await expect(page.getByLabel("Entry amount", { exact: true })).toBeVisible();
+  await choose(page, "Subscriptions");
+  const toggle = page.getByRole("switch", {
+    name: "Recurring transaction",
+    exact: true,
   });
-  await page.getByRole("button", { name: "Add entry", exact: true }).click();
+  await expect(toggle).toBeChecked();
+  await expect(toggle).toBeDisabled();
   await expect(
-    page.getByText(
-      "The result could not be confirmed. Retry with the same settings.",
-      { exact: true },
-    ),
-  ).toBeVisible();
-  await expect(page.getByLabel("Entry amount", { exact: true })).toHaveValue(
-    "9.99",
-  );
-  await expect(
-    page.getByRole("switch", { name: "Recurring expense", exact: true }),
-  ).toBeChecked();
+    page.getByLabel("Repeat frequency", { exact: true }),
+  ).toHaveValue("monthly");
+  await page.getByLabel("Entry amount", { exact: true }).fill("10");
   await page.getByRole("button", { name: "Add entry", exact: true }).click();
   await expect(page.getByLabel("Entry amount", { exact: true })).toHaveValue(
     "",
   );
+  await expect(toggle).toBeChecked();
+  await expect(
+    page.getByLabel("Repeat frequency", { exact: true }),
+  ).toBeVisible();
+  expect(
+    (await db.doc(`categories/${owner.familyId}-old-income`).get()).data().type,
+  ).toBe("income");
+  expect(
+    (
+      await db
+        .collection("recurringExpenses")
+        .where("familyId", "==", owner.familyId)
+        .get()
+    ).size,
+  ).toBe(1);
+});
+test("all family members can end and restart the same schedule with a new future amount and no backfill", async ({
+  page,
+}) => {
+  const owner = await seed("restart"),
+    member = await regularMember(owner, "restart-member");
+  const rule = await createSchedule(page, owner);
+  await page.evaluate(() => localStorage.clear());
+  await login(page, member);
+  await manage(page);
+  await page
+    .getByRole("button", { name: "End Recurring Expense", exact: true })
+    .click();
+  const end = page.getByRole("dialog", {
+    name: "End recurring transaction?",
+    exact: true,
+  });
+  await expect(
+    end.getByText(/Your existing transaction history will remain unchanged/),
+  ).toBeVisible();
+  await end.getByRole("button", { name: "Confirm end", exact: true }).click();
+  await expect(page.getByText("Ended", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Restart", exact: true }).click();
+  const restart = page.getByRole("dialog", {
+    name: "Restart recurring transaction?",
+    exact: true,
+  });
+  await restart
+    .getByLabel("Future recurring amount", { exact: true })
+    .fill("35.50");
+  await expect(restart.getByText(/until you end it/)).toContainText("$35.50");
+  await restart
+    .getByRole("button", { name: "Confirm restart", exact: true })
+    .click();
+  await expect(
+    page.getByText("Active · Next: 2032-01-31", { exact: true }),
+  ).toBeVisible();
+  const saved = (await rule.ref.get()).data();
+  expect(saved.amountCents).toBe(3550);
+  expect(saved.state).toBe("active");
   expect(
     (
       await db
@@ -328,5 +367,165 @@ test("an uncertain save keeps the settings and a retry confirms the same schedul
         .where("familyId", "==", owner.familyId)
         .get()
     ).size,
-  ).toBe(1);
+  ).toBe(0);
+});
+test("editing a future cadence preserves the already generated first transaction", async ({
+  page,
+}) => {
+  const owner = await seed("edit-future");
+  const today = await page.evaluate(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
+  const rule = await createSchedule(page, owner, { date: today, amount: "10" });
+  const oldEntry = (
+    await db.collection("entries").where("familyId", "==", owner.familyId).get()
+  ).docs[0];
+  const oldData = oldEntry.data();
+  await manage(page);
+  await page
+    .getByRole("button", { name: "Edit future transactions", exact: true })
+    .click();
+  const edit = page.getByRole("dialog", {
+    name: "Edit future transactions",
+    exact: true,
+  });
+  await edit.getByLabel("Future recurring amount", { exact: true }).fill("29");
+  await edit
+    .getByLabel("Future recurrence period", { exact: true })
+    .selectOption("weekly");
+  await edit
+    .getByLabel("Next recurring date", { exact: true })
+    .fill("2032-01-07");
+  await edit
+    .getByLabel("Recurring description", { exact: true })
+    .fill("Updated renewal");
+  await edit
+    .getByRole("button", { name: "Save future changes", exact: true })
+    .click();
+  await expect(
+    page.getByText("Updated renewal", { exact: true }),
+  ).toBeVisible();
+  expect((await rule.ref.get()).data().amountCents).toBe(2900);
+  expect((await rule.ref.get()).data().frequency).toBe("weekly");
+  expect((await oldEntry.ref.get()).data()).toEqual(oldData);
+});
+test("required-receipt recurring items stay pending and a saved original adds the transaction exactly once", async ({
+  page,
+}) => {
+  const owner = await seed("pending");
+  await db.doc(`receiptAccess/${owner.uid}`).set({ administrator: true });
+  await db
+    .doc(`categories/${owner.familyId}-category`)
+    .update({ requiresReceipt: true, requiresRecurrence: true });
+  const today = await page.evaluate(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
+  await createSchedule(page, owner, { date: today, amount: "19" });
+  expect(
+    (
+      await db
+        .collection("entries")
+        .where("familyId", "==", owner.familyId)
+        .get()
+    ).size,
+  ).toBe(0);
+  await manage(page);
+  await expect(
+    page.getByText("Pending receipts", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", {
+      name: "Attach receipt to pending entry",
+      exact: true,
+    })
+    .click();
+  const dialog = page.getByRole("dialog", {
+    name: "Complete pending receipt",
+    exact: true,
+  });
+  await expect(
+    dialog.getByRole("button", {
+      name: "Add entry with saved receipt",
+      exact: true,
+    }),
+  ).toBeDisabled();
+  const sharp = backend("sharp"),
+    bytes = await sharp({
+      create: { width: 2, height: 2, channels: 3, background: "red" },
+    })
+      .png()
+      .toBuffer();
+  const chooser = page.waitForEvent("filechooser");
+  await dialog
+    .getByRole("button", { name: "Choose a photo", exact: true })
+    .click();
+  await (
+    await chooser
+  ).setFiles({ name: "receipt.png", mimeType: "image/png", buffer: bytes });
+  await expect(
+    page.getByText(
+      "Receipt saved and transaction added. Budget totals have been refreshed.",
+      { exact: true },
+    ),
+  ).toBeVisible({ timeout: 30000 });
+  const entries = await db
+    .collection("entries")
+    .where("familyId", "==", owner.familyId)
+    .get();
+  expect(entries.size).toBe(1);
+  expect(entries.docs[0].data().amount).toBe(19);
+  expect(entries.docs[0].data().receiptId).toBeTruthy();
+});
+test("legacy non-expense category references and archived labels survive transaction edits", async ({
+  page,
+}) => {
+  const owner = await seed("legacy-edit");
+  const categoryId = `${owner.familyId}-old-income`,
+    entryId = `${owner.familyId}-legacy-entry`;
+  await db.doc(`categories/${categoryId}`).set({
+    familyId: owner.familyId,
+    budgetAreaId: `${owner.familyId}-area`,
+    name: "Legacy sales",
+    type: "income",
+    isArchived: true,
+  });
+  await db.doc(`entries/${entryId}`).set({
+    familyId: owner.familyId,
+    userId: owner.uid,
+    budgetAreaId: `${owner.familyId}-area`,
+    categoryId,
+    type: "income",
+    amount: 88,
+    note: "Old note",
+    date: "2026-11-01",
+    createdAt: new Date(),
+  });
+  await login(page, owner);
+  await expect(page.getByText("Legacy sales", { exact: true })).toBeVisible();
+  await page
+    .getByRole("button", { name: "Entry actions", exact: true })
+    .first()
+    .click();
+  await page
+    .getByRole("button", { name: "Edit this entry", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Entry category", exact: true }),
+  ).toContainText("Income");
+  await page
+    .getByPlaceholder("Optional note", { exact: true })
+    .fill("Edited legacy note");
+  await page.getByRole("button", { name: "Update entry", exact: true }).click();
+  await expect
+    .poll(async () => (await db.doc(`entries/${entryId}`).get()).data().note)
+    .toBe("Edited legacy note");
+  const data = (await db.doc(`entries/${entryId}`).get()).data();
+  expect(data.categoryId).toBe(categoryId);
+  expect(data.type).toBe("income");
+  expect(data.amount).toBe(88);
+  expect(
+    (await db.doc(`categories/${categoryId}`).get()).data().isArchived,
+  ).toBe(true);
 });

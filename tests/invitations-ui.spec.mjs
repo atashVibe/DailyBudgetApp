@@ -558,10 +558,13 @@ test("360px settings save and cancel the budget, preserve RTL names and validate
   for (const type of ["Income", "Expense", "Refund", "Cashback"])
     await expect(
       page.getByRole("radio", { name: type, exact: true }),
-    ).toBeVisible();
+    ).toHaveCount(0);
   await expect(
-    page.getByRole("radio", { name: "Expense", exact: true }),
-  ).toBeChecked();
+    page.getByRole("switch", {
+      name: "Require recurring transactions",
+      exact: true,
+    }),
+  ).toBeEnabled();
   await page.getByRole("button", { name: "Add category", exact: true }).click();
   await expect(
     page.getByText("Enter a category name.", { exact: true }),
@@ -573,10 +576,13 @@ test("360px settings save and cancel the budget, preserve RTL names and validate
       exact: true,
     }),
   ).toBeVisible();
+  await page.getByLabel("Category name", { exact: true }).fill("Memberships");
   await page
-    .getByLabel("Category name", { exact: true })
-    .fill("Refund credits");
-  await page.getByRole("radio", { name: "Refund", exact: true }).click();
+    .getByRole("switch", {
+      name: "Require recurring transactions",
+      exact: true,
+    })
+    .check();
   await expect(
     page.getByRole("switch", { name: "Require a receipt", exact: true }),
   ).toBeDisabled();
@@ -589,13 +595,14 @@ test("360px settings save and cancel the budget, preserve RTL names and validate
   const added = await db
     .collection("categories")
     .where("familyId", "==", owner.familyId)
-    .where("name", "==", "Refund credits")
+    .where("name", "==", "Memberships")
     .get();
   expect(added.size).toBe(1);
-  expect(added.docs[0].data().type).toBe("refund");
+  expect(added.docs[0].data().type).toBe("expense");
+  expect(added.docs[0].data().requiresRecurrence).toBe(true);
   await page
     .getByRole("button", {
-      name: "Category actions for Refund credits",
+      name: "Category actions for Memberships",
       exact: true,
     })
     .click();

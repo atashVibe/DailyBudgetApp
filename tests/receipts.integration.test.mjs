@@ -1298,3 +1298,22 @@ test("client category writes cannot bypass required-receipt entitlements, but ad
     }),
   );
 });
+
+test("default income, refund and cashback receipt entries need no expense category and preserve legacy documents", async () => {
+  const original = await receiptCategory({ required: false });
+  const before = (await db.collection("categories").get()).size;
+  for (const type of ["income", "refund", "cashback"]) {
+    const draftId = await beginDraft();
+    await successfulUpload({ entry: draftId });
+    const response = await postJson("/entry-drafts/commit", {
+      draftId,
+      entry: { ...original, categoryId: "", type },
+    });
+    assert.equal(response.status, 200);
+    const saved = (await db.doc(`entries/${draftId}`).get()).data();
+    assert.equal(saved.type, type);
+    assert.equal(saved.categoryId, "");
+    assert.equal(saved.amount, original.amount);
+  }
+  assert.equal((await db.collection("categories").get()).size, before);
+});

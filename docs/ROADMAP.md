@@ -4,15 +4,18 @@
 
 The owner supplied configurable three-tier family prices/quotas, one-month Premium trial and 15% annual proposals, and chose direct Google Play/Apple billing. Trusted verification/quota/downgrade support is deployed with purchasing disabled, and the matching web UI is published. Actual store setup, native/device purchases and payment activation remain open. See `docs/SUBSCRIPTIONS_ADMIN.md`. The visual-only brief is merged and published, preserving existing services/accounting/deletion guards; see `docs/UI_POLISH.md` for files, exceptions and previews. No paid checkout or real invitation email delivery is claimed.
 
-## Automatic recurring expenses — November 28, 2026
+## Categories and family recurring transactions — November 29, 2026
 
-Owner chose automatic posting on due dates. Implementation is prepared separately from the published Google signup/invitation resend fix. See [recurring expense behavior and deployment](RECURRING_EXPENSES.md). Cloud deployment and a real scheduled posting must be verified before marking this delivery complete.
+The owner chose automatic due-date posting, management by all current family members, receipt-required occurrences remaining Pending until attachment, and opt-in mandatory recurrence for expense categories. PR #25 extends the existing cloud implementation. See [the category/recurring upgrade](CATEGORIES_RECURRING_UPGRADE.md) and [deployment/acceptance](RECURRING_EXPENSES.md).
 
-- [x] Entry-card frequency and duration controls using shared components.
-- [x] Transactional cloud due-entry processing, month-end/leap-year calendar, family authorization and required-receipt protection.
-- [x] Pause/resume/stop with preserved history and individual occurrence edits.
-- [ ] Deploy reviewed API, maintenance worker, rules and indexes; then publish the matching frontend.
-- [ ] Verify a due posting while all family devices are closed, and repeat with a second family member.
+- [x] Expense-only category management; built-in Income/Refund/Cashback below a divider; preserve old category references and accounting.
+- [x] Entry frequency/duration, recurring income and administrator-enforced mandatory recurrence, default Monthly.
+- [x] Dedicated family page with confirmed End/Restart, optional future amount, cadence/next-date edits and preserved original rule/history.
+- [x] Transactional cloud generation, month-end/leap-year calendar, deterministic IDs and pending required receipts with interrupted-upload recovery.
+- [x] Active-only upcoming forecast kept separate from actual spending and allowance.
+- [x] Keep invitations in Family settings and preserve published iPhone signup/join polish.
+- [ ] Finish broader regression checks and exact-head GitHub CI, deploy the reviewed API/worker/rules/indexes, then publish the matching frontend. Earlier `18cbebf` deployment instructions are superseded.
+- [ ] Verify due posting with all devices closed, pending receipt completion, second-member management and actual iPhone/Android flows.
 
 ## Milestone 2 checkpoint — v0.2
 

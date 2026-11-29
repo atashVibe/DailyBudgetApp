@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { before, beforeEach, after, test } from "node:test";
 import { createRequire } from "node:module";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
+import { createReceiptService } from "../functions/src/service.mjs";
+import { calculateMonthlyTotal } from "../services/reports.ts";
 import { readFile } from "node:fs/promises";
 import {
   initializeTestEnvironment,
@@ -25,7 +27,9 @@ const require = createRequire(
 );
 const { initializeApp, deleteApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
-const { getFirestore } = require("firebase-admin/firestore");
+const { getFirestore, FieldValue } = require("firebase-admin/firestore");
+const { getStorage } = require("firebase-admin/storage");
+const sharp = require("sharp");
 const projectId = "demo-dailybudget-receipts",
   familyId = "recurring-family",
   otherFamily = "recurring-other",
@@ -51,7 +55,7 @@ const rules = () => db.collection("recurringExpenses").get();
 const entries = () =>
   db.collection("entries").where("familyId", "==", familyId).get();
 const rule = (id) => db.doc(`recurringExpenses/${id}`).get();
-async function action(uid, id, command) {
+async function action(uid, id, command, extra = {}) {
   const r = (await service.list(uid, familyId)).rules.find(
     (item) => item.id === id,
   );
@@ -60,6 +64,7 @@ async function action(uid, id, command) {
     familyId,
     revision: r.revision,
     action: command,
+    ...extra,
   });
 }
 before(async () => {
@@ -144,7 +149,7 @@ after(async () => {
   if (app) await deleteApp(app);
 });
 test("creating a schedule and today's first entry is atomic and concurrent retries are idempotent", async () => {
-  const input = payload({ userId: outsider, type: "income" });
+  const input = payload({ userId: outsider });
   const results = await Promise.all(
     Array.from({ length: 4 }, () => service.create(owner, input)),
   );
@@ -275,34 +280,27 @@ test("pause, shared-member resume and stop preserve history and skip paused date
   now = Date.UTC(2028, 0, 1);
   await service.processDue();
   assert.equal((await entries()).size, 2);
-  assert.equal((await service.list(member, familyId)).rules.length, 0);
-});
-test("required-receipt categories cannot bypass attachment rules at creation or on later occurrences", async () => {
-  await db
-    .doc("categories/recurring-expense")
-    .update({ requiresReceipt: true });
-  await assert.rejects(
-    service.create(owner, payload()),
-    (error) => error.status === 409,
+  assert.equal(
+    (await service.list(member, familyId)).rules[0].state,
+    "stopped",
   );
-  assert.equal((await entries()).size, 0);
-  assert.equal((await rules()).size, 0);
-  await db
-    .doc("categories/recurring-expense")
-    .update({ requiresReceipt: false });
-  const created = await service.create(owner, payload());
+});
+test("required-receipt schedules create pending occurrences without changing spending", async () => {
   await db
     .doc("categories/recurring-expense")
     .update({ requiresReceipt: true });
+  const created = await service.create(owner, payload());
+  assert.equal(created.posted, false);
+  assert.ok(created.pendingId);
+  assert.equal((await entries()).size, 0);
+  assert.equal((await service.list(member, familyId)).pending.length, 1);
   now = Date.UTC(2027, 1, 28);
   await service.processDue();
-  assert.equal((await entries()).size, 1);
-  assert.equal((await rule(created.ruleId)).data().reason, "receipt-required");
-  await assert.rejects(
-    action(member, created.ruleId, "resume"),
-    (error) => error.status === 409,
-  );
+  assert.equal((await entries()).size, 0);
+  assert.equal((await service.list(member, familyId)).pending.length, 2);
+  assert.equal((await rule(created.ruleId)).data().state, "active");
 });
+
 for (const [name, change] of [
   [
     "a creator leaving the family",
@@ -540,4 +538,285 @@ test("HTTP endpoints require Firebase authentication and use the caller rather t
     await deleteClientApp(client);
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+test("income repeats without an expense category, stays positive, and never changes budget spending", async () => {
+  await service.create(
+    owner,
+    payload({
+      type: "income",
+      categoryId: "",
+      amount: 75,
+      frequency: "weekly",
+      endMode: "never",
+    }),
+  );
+  await service.create(owner, payload());
+  const current = (await entries()).docs.map((d) => d.data());
+  assert.equal(current.find((e) => e.type === "income").categoryId, "");
+  assert.equal(current.find((e) => e.type === "income").amount, 75);
+  assert.equal(calculateMonthlyTotal(current, 2027, 0), 10.01);
+  const projection = await service.forecast(member, familyId, "2027-02");
+  assert.equal(projection.income, 300);
+  assert.equal(projection.expenses, 10.01);
+  assert.equal((await entries()).size, 2);
+  await assert.rejects(
+    service.create(owner, payload({ type: "refund", categoryId: "" })),
+    (e) => e.status === 400,
+  );
+});
+test("ending and restarting uses the same rule, skips inactive periods and changes only future amounts", async () => {
+  const created = await service.create(owner, payload());
+  const initial = (await entries()).docs[0];
+  const original = initial.data();
+  await action(member, created.ruleId, "stop");
+  assert.equal((await service.list(owner, familyId)).rules[0].state, "stopped");
+  assert.equal(
+    (await service.forecast(owner, familyId, "2027-02")).expenses,
+    0,
+  );
+  now = Date.UTC(2027, 2, 15, 12);
+  const ended = (await service.list(member, familyId)).rules[0];
+  assert.equal(ended.restartDate, "2027-03-31");
+  const input = {
+    id: created.ruleId,
+    familyId,
+    revision: ended.revision,
+    action: "restart",
+    amount: 25,
+    requestId: randomUUID(),
+  };
+  const restarted = await Promise.all([
+    service.act(member, input),
+    service.act(member, input),
+  ]);
+  assert.equal(restarted[0].nextDueDate, "2027-03-31");
+  assert.equal(restarted[0].endMode, "never");
+  await service.processDue();
+  assert.equal((await entries()).size, 1);
+  assert.deepEqual((await initial.ref.get()).data(), original);
+  now = Date.UTC(2027, 2, 31, 12);
+  await service.processDue();
+  await service.processDue();
+  await service.act(member, input);
+  const posted = (await entries()).docs.map((d) => d.data());
+  assert.equal(posted.length, 2);
+  assert.deepEqual(posted.map((e) => e.date).sort(), [
+    "2027-01-31",
+    "2027-03-31",
+  ]);
+  assert.equal(posted.find((e) => e.date === "2027-03-31").amount, 25);
+  assert.ok(posted.every((e) => e.recurringRuleId === created.ruleId));
+  assert.deepEqual((await initial.ref.get()).data(), original);
+});
+test("editing an active cadence starts a future segment without reusing IDs or changing history", async () => {
+  const created = await service.create(owner, payload({ endMode: "never" }));
+  const initial = (await entries()).docs[0],
+    original = initial.data();
+  const updated = await action(member, created.ruleId, "edit", {
+    amount: 18,
+    frequency: "weekly",
+    nextDueDate: "2027-02-03",
+    note: "Updated future bill",
+    requestId: randomUUID(),
+  });
+  assert.equal(updated.nextDueDate, "2027-02-03");
+  now = Date.UTC(2027, 1, 3, 12);
+  await Promise.all([service.processDue(), service.processDue()]);
+  now = Date.UTC(2027, 1, 10, 12);
+  await service.processDue();
+  const posted = (await entries()).docs;
+  assert.equal(posted.length, 3);
+  assert.equal(new Set(posted.map((d) => d.id)).size, 3);
+  assert.deepEqual(posted.map((d) => d.data().date).sort(), [
+    "2027-01-31",
+    "2027-02-03",
+    "2027-02-10",
+  ]);
+  assert.deepEqual((await initial.ref.get()).data(), original);
+  assert.ok(
+    posted
+      .filter((d) => d.id !== initial.id)
+      .every((d) => d.data().amount === 18),
+  );
+});
+test("legacy schedules and creation retries stay compatible without a destructive migration", async () => {
+  const input = payload(),
+    created = await service.create(owner, input);
+  const snap = await rule(created.ruleId),
+    d = snap.data();
+  const legacy = {
+    familyId: d.familyId,
+    categoryId: d.categoryId,
+    budgetAreaId: d.budgetAreaId,
+    amountCents: d.amountCents,
+    note: d.note,
+    startDate: d.startDate,
+    frequency: d.frequency,
+    endMode: d.endMode,
+    count: d.count,
+    untilDate: d.untilDate,
+    timeZone: d.timeZone,
+  };
+  await snap.ref.update({
+    type: FieldValue.delete(),
+    calendarIndex: FieldValue.delete(),
+    generatedCount: FieldValue.delete(),
+    requestHash: createHash("sha256")
+      .update(JSON.stringify(legacy))
+      .digest("hex"),
+  });
+  const replay = await service.create(owner, input);
+  assert.equal(replay.ruleId, created.ruleId);
+  now = Date.UTC(2027, 1, 28, 12);
+  await service.processDue();
+  assert.equal((await entries()).size, 2);
+  assert.ok((await entries()).docs.every((e) => e.data().type === "expense"));
+});
+test("mandatory recurrence is enforced on new entries while historical entries remain editable", async () => {
+  await db
+    .doc("categories/recurring-expense")
+    .update({ requiresRecurrence: true });
+  const memberDb = env.authenticatedContext(member).firestore();
+  const plain = {
+    familyId,
+    userId: member,
+    budgetAreaId: "recurring-area",
+    categoryId: "recurring-expense",
+    amount: 3,
+    type: "expense",
+    date: "2027-01-31",
+    note: "",
+  };
+  await assertFails(setDoc(doc(memberDb, "entries", "no-period"), plain));
+  await assert.rejects(
+    service.create(owner, payload({ frequency: undefined })),
+    (e) => e.status === 400,
+  );
+  await assert.rejects(
+    service.create(owner, payload({ frequency: "" })),
+    (e) => e.status === 400,
+  );
+  const created = await service.create(owner, payload());
+  assert.equal(created.posted, true);
+  await db.doc("entries/old-one-off").set(plain);
+  await assertSucceeds(
+    updateDoc(doc(memberDb, "entries", "old-one-off"), {
+      note: "Historical note edited",
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(memberDb, "categories", "recurring-expense"), {
+      requiresRecurrence: false,
+    }),
+  );
+  assert.equal(
+    (await db.doc("entries/old-one-off").get()).data().categoryId,
+    "recurring-expense",
+  );
+});
+async function enableReceipts() {
+  await db.doc(`receiptAccess/${owner}`).set({ administrator: true });
+  const receiptService = createReceiptService({
+    db,
+    auth,
+    bucket: getStorage(app).bucket(`${projectId}.appspot.com`),
+    clock: () => now,
+  });
+  service = createRecurringExpenseService({
+    db,
+    auth,
+    receipts: receiptService,
+    clock: () => now,
+  });
+  const bytes = await sharp({
+    create: { width: 2, height: 2, channels: 3, background: "red" },
+  })
+    .png()
+    .toBuffer();
+  return { receiptService, bytes };
+}
+test("any current family member can attach a verified original and finalize a pending occurrence exactly once", async () => {
+  const { receiptService, bytes } = await enableReceipts();
+  await db
+    .doc("categories/recurring-expense")
+    .update({ requiresReceipt: true, requiresRecurrence: true });
+  const created = await service.create(owner, payload());
+  assert.ok(created.pendingId);
+  assert.equal((await entries()).size, 0);
+  await assert.rejects(
+    service.finalizePending(member, { id: created.pendingId, familyId }),
+    (e) => e.status === 409,
+  );
+  await assert.rejects(
+    receiptService.upload(outsider, {
+      transactionId: created.pendingId,
+      requestId: randomUUID(),
+      originalFilename: "bill.png",
+      mimeType: "image/png",
+      bytes,
+    }),
+    (e) => e.status === 403,
+  );
+  const file = await receiptService.upload(member, {
+    transactionId: created.pendingId,
+    requestId: randomUUID(),
+    originalFilename: "bill.png",
+    mimeType: "image/png",
+    bytes,
+  });
+  assert.equal((await entries()).size, 0);
+  await service.finalizePending(member, { id: created.pendingId, familyId });
+  await service.finalizePending(owner, { id: created.pendingId, familyId });
+  assert.equal((await entries()).size, 1);
+  const posted = (await db.doc(`entries/${created.pendingId}`).get()).data();
+  assert.equal(posted.receiptId, file.receiptId);
+  assert.equal(posted.userId, member);
+  assert.equal(posted.type, "expense");
+  assert.equal(
+    (await db.doc(`receipts/${file.receiptId}`).get()).data().draft,
+    false,
+  );
+  assert.equal((await service.list(owner, familyId)).pending.length, 0);
+});
+test("a saved pending receipt is posted by cloud maintenance if the app closes before confirmation", async () => {
+  const { receiptService, bytes } = await enableReceipts();
+  await db
+    .doc("categories/recurring-expense")
+    .update({ requiresReceipt: true });
+  const created = await service.create(owner, payload());
+  await receiptService.upload(member, {
+    transactionId: created.pendingId,
+    requestId: randomUUID(),
+    originalFilename: "bill.png",
+    mimeType: "image/png",
+    bytes,
+  });
+  await service.maintain();
+  assert.equal((await entries()).size, 1);
+  await service.maintain();
+  assert.equal((await entries()).size, 1);
+});
+test("ending a rule preserves already due pending amounts while restart changes only future occurrences", async () => {
+  await db
+    .doc("categories/recurring-expense")
+    .update({ requiresReceipt: true });
+  const created = await service.create(owner, payload());
+  await action(owner, created.ruleId, "stop");
+  now = Date.UTC(2027, 2, 15, 12);
+  await action(member, created.ruleId, "restart", {
+    amount: 30,
+    requestId: randomUUID(),
+  });
+  now = Date.UTC(2027, 2, 31, 12);
+  await service.processDue();
+  const pending = (await service.list(member, familyId)).pending;
+  assert.deepEqual(
+    pending.map((p) => [p.date, p.amount]),
+    [
+      ["2027-01-31", 10.01],
+      ["2027-03-31", 30],
+    ],
+  );
+  assert.equal((await entries()).size, 0);
 });

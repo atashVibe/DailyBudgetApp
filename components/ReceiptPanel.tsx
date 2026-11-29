@@ -25,8 +25,12 @@ import ReceiptStorage from "./ReceiptStorage";
 
 export default function ReceiptPanel({
   transactionId,
+  onReceiptSaved,
+  onReceiptAvailabilityChange,
 }: {
   transactionId?: string;
+  onReceiptSaved?: () => Promise<void>;
+  onReceiptAvailabilityChange?: (ready: boolean) => void;
 }) {
   const router = useRouter();
   const [access, setAccess] = useState<ReceiptAccess | null>(null);
@@ -55,8 +59,11 @@ export default function ReceiptPanel({
     if (mounted.current) {
       setAccess(nextAccess);
       setReceipts(nextReceipts);
+      onReceiptAvailabilityChange?.(
+        nextReceipts.some((receipt) => receipt.status === "ready"),
+      );
     }
-  }, [transactionId]);
+  }, [transactionId, onReceiptAvailabilityChange]);
   useEffect(() => {
     setAccess(null);
     setReceipts([]);
@@ -107,6 +114,7 @@ export default function ReceiptPanel({
     setRetry(null);
     await refresh();
     setMessage("Original receipt saved.");
+    await onReceiptSaved?.();
   };
   const choose = (kind: "camera" | "photo" | "pdf", replaceId?: string) =>
     run(async () => {

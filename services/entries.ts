@@ -15,7 +15,7 @@ export type EntryData = {
   userId?: string;
   amount: number;
   budgetAreaId: string;
-  categoryId: string;
+  categoryId?: string;
   type: EntryType;
   note: string;
   date: string;

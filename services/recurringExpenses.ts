@@ -32,6 +32,8 @@ export const deviceTimeZone = () => {
 };
 export type RecurringRule = {
   id: string;
+  type: "expense" | "income";
+  restartDate?: string | null;
   revision: string;
   familyId: string;
   categoryId: string;
@@ -52,6 +54,8 @@ export type RecurringRule = {
 };
 export type NewRecurringExpense = {
   familyId: string;
+  type?: "expense" | "income";
+  awaitReceiptForFirst?: boolean;
   amount: number;
   note: string;
   budgetAreaId: string;
@@ -109,24 +113,70 @@ export const createRecurringExpense = (
   uid: string,
   input: NewRecurringExpense,
 ) =>
-  request<{ ruleId: string; entryId: string | null; posted: boolean }>(
-    uid,
-    "/recurring",
-    input,
-  );
+  request<{
+    ruleId: string;
+    entryId: string | null;
+    pendingId?: string | null;
+    posted: boolean;
+  }>(uid, "/recurring", input);
 export const listRecurringExpenses = (uid: string, familyId: string) =>
-  request<{ familyId: string; rules: RecurringRule[] }>(
-    uid,
-    `/recurring?familyId=${encodeURIComponent(familyId)}`,
-  );
+  request<{
+    familyId: string;
+    rules: RecurringRule[];
+    pending: PendingRecurringEntry[];
+  }>(uid, `/recurring?familyId=${encodeURIComponent(familyId)}`);
 export const changeRecurringExpense = (
   uid: string,
   rule: RecurringRule,
-  action: "pause" | "resume" | "stop",
+  action: "pause" | "resume" | "stop" | "restart" | "edit",
+  settings: {
+    amount?: number;
+    frequency?: string;
+    nextDueDate?: string;
+    note?: string;
+    requestId?: string;
+  } = {},
 ) =>
   request<RecurringRule>(uid, "/recurring/action", {
     id: rule.id,
     familyId: rule.familyId,
     revision: rule.revision,
     action,
+    ...settings,
   });
+
+export type PendingRecurringEntry = {
+  id: string;
+  ruleId: string;
+  familyId: string;
+  categoryName: string;
+  amount: number;
+  date: string;
+  note: string;
+  type: string;
+};
+export const completeRecurringPending = (
+  uid: string,
+  familyId: string,
+  id: string,
+) =>
+  request<{ entryId: string }>(uid, "/recurring/pending/complete", {
+    familyId,
+    id,
+  });
+export type RecurringForecast = {
+  familyId: string;
+  month: string;
+  expenses: number;
+  income: number;
+  count: number;
+};
+export const getRecurringForecast = (
+  uid: string,
+  familyId: string,
+  month: string,
+) =>
+  request<RecurringForecast>(
+    uid,
+    `/recurring/forecast?familyId=${encodeURIComponent(familyId)}&month=${encodeURIComponent(month)}`,
+  );

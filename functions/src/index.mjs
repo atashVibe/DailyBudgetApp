@@ -52,6 +52,7 @@ const storeVerifier = createStoreVerifier({
   },
 });
 const recurring = createRecurringExpenseService({
+  receipts: service,
   db: getFirestore(),
   auth: getAuth(),
 });

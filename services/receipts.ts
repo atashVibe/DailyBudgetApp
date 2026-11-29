@@ -385,7 +385,12 @@ export async function saveCategoryReceiptRequirement(data: {
   familyId: string;
   categoryId: string;
   required: boolean;
-  create?: { name: string; type: string; budgetAreaId: string };
+  create?: {
+    name: string;
+    type: string;
+    budgetAreaId: string;
+    requiresRecurrence?: boolean;
+  };
 }) {
   return (
     await request("/categories/receipt-requirement", {

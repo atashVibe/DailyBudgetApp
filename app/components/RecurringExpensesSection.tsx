@@ -1,28 +1,39 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { auth } from "../../services/auth";
 import {
-  listRecurringExpenses,
   changeRecurringExpense,
+  completeRecurringPending,
+  getRecurringForecast,
+  listRecurringExpenses,
+  newRecurringRequestId,
   recurrenceFrequencies,
+  type PendingRecurringEntry,
+  type RecurringForecast,
   type RecurringRule,
 } from "../../services/recurringExpenses";
 import Text from "./common/AppText";
 import PrimaryButton from "./common/PrimaryButton";
 import SettingsSheet from "./common/SettingsSheet";
+import AppTextInput from "./common/AppTextInput";
+import AppPicker from "./common/AppPicker";
+import AppDateField from "./common/AppDateField";
+import FormLabel from "./common/FormLabel";
+import ReceiptPanel from "../../components/ReceiptPanel";
 import { uiStyles as ui, uiTokens as t } from "./common/dashboardStyles";
-const reasons: Record<string, string> = {
-  "owner-unavailable":
-    "The member who scheduled this expense is no longer available. A current member can resume it.",
-  "receipt-required":
-    "This category now requires an individual receipt. Automatic entries are paused.",
-  "category-unavailable":
-    "The expense category or budget area is no longer available.",
-  "entry-conflict":
-    "An entry conflict needs attention. Stop this schedule and review its entries.",
-};
+const money = (value: number) => `$${value.toFixed(2)}`;
+const monthOptions = Array.from({ length: 13 }, (_, i) => {
+  const date = new Date(new Date().getFullYear(), new Date().getMonth() + i, 1);
+  return {
+    value: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`,
+    label: date.toLocaleDateString(undefined, {
+      month: "long",
+      year: "numeric",
+    }),
+  };
+});
+type Action = { rule: RecurringRule; mode: "stop" | "restart" | "edit" };
 export default function RecurringExpensesSection({
   familyId,
   refreshSignal,
@@ -30,37 +41,61 @@ export default function RecurringExpensesSection({
   familyId: string;
   refreshSignal?: number;
 }) {
-  const actionLock = useRef(false);
-  const activeFamily = useRef(familyId);
-  activeFamily.current = familyId;
+  const [hasPendingReceipt, setHasPendingReceipt] = useState(false);
   const [rules, setRules] = useState<RecurringRule[]>([]),
-    [expanded, setExpanded] = useState(false),
+    [pending, setPending] = useState<PendingRecurringEntry[]>([]),
+    [forecast, setForecast] = useState<RecurringForecast | null>(null),
+    [month, setMonth] = useState(monthOptions[0].value),
     [loading, setLoading] = useState(true),
-    [message, setMessage] = useState(""),
     [error, setError] = useState(""),
+    [notice, setNotice] = useState(""),
     [attempt, setAttempt] = useState(0),
+    [action, setAction] = useState<Action | null>(null),
+    [attachment, setAttachment] = useState<PendingRecurringEntry | null>(null),
+    [amount, setAmount] = useState(""),
+    [period, setPeriod] = useState("monthly"),
+    [nextDate, setNextDate] = useState(""),
+    [description, setDescription] = useState(""),
     [busy, setBusy] = useState(false),
-    [stop, setStop] = useState<RecurringRule | null>(null);
+    [actionError, setActionError] = useState("");
+  const lock = useRef(false),
+    activeFamily = useRef(familyId),
+    request = useRef<{ fingerprint: string; id: string } | null>(null);
+  activeFamily.current = familyId;
   useFocusEffect(
     useCallback(() => {
       let active = true;
       const uid = auth.currentUser?.uid;
-      setError("");
       setLoading(true);
+      setError("");
+      setRules([]);
+      setPending([]);
+      setForecast(null);
       if (!uid) {
         setLoading(false);
         return;
       }
-      void listRecurringExpenses(uid, familyId)
-        .then((data) => {
-          if (active && data.familyId === familyId) setRules(data.rules);
+      void Promise.all([
+        listRecurringExpenses(uid, familyId),
+        getRecurringForecast(uid, familyId, month),
+      ])
+        .then(([data, projection]) => {
+          if (
+            !active ||
+            auth.currentUser?.uid !== uid ||
+            data.familyId !== familyId
+          )
+            return;
+          setRules(data.rules);
+          setPending(data.pending);
+          setForecast(projection);
         })
         .catch((err) => {
           if (active)
             setError(
               err instanceof Error
                 ? err.message
-                : "Could not load recurring expenses.",
+                : "Could not load recurring transactions.",
             );
         })
         .finally(() => {
@@ -69,197 +104,401 @@ export default function RecurringExpensesSection({
       return () => {
         active = false;
       };
-    }, [familyId, refreshSignal, attempt]),
+      // Reload after a completed action or an explicit Retry while still focused.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [familyId, refreshSignal, month, attempt]),
   );
-  const act = async (
-    rule: RecurringRule,
-    action: "pause" | "resume" | "stop",
-  ) => {
+  const open = (rule: RecurringRule, mode: Action["mode"]) => {
+    setAction({ rule, mode });
+    setAmount(String(rule.amount));
+    setPeriod(rule.frequency);
+    setNextDate(rule.nextDueDate || rule.restartDate || "");
+    setDescription(rule.note);
+    setActionError("");
+    request.current = null;
+  };
+  const save = async () => {
     const uid = auth.currentUser?.uid;
-    if (!uid || actionLock.current) return;
-    actionLock.current = true;
+    if (!uid || !action || lock.current) return;
+    const { rule, mode } = action;
+    const settings =
+      mode === "stop"
+        ? {}
+        : {
+            amount: Number(amount),
+            ...(mode === "edit"
+              ? { frequency: period, nextDueDate: nextDate, note: description }
+              : {}),
+          };
+    const fingerprint = JSON.stringify([rule.id, mode, settings]);
+    if (request.current?.fingerprint !== fingerprint)
+      request.current = { fingerprint, id: newRecurringRequestId() };
+    lock.current = true;
     setBusy(true);
-    setError("");
-    setMessage("");
+    setActionError("");
     try {
-      const result = await changeRecurringExpense(uid, rule, action);
-      if (
-        activeFamily.current !== rule.familyId ||
-        auth.currentUser?.uid !== uid
-      )
+      await changeRecurringExpense(uid, rule, mode, {
+        ...settings,
+        requestId: request.current.id,
+      });
+      if (activeFamily.current !== familyId || auth.currentUser?.uid !== uid)
         return;
-      setStop(null);
-      setMessage(
-        result.state === "completed"
-          ? "This schedule has ended. No future entries will be added."
-          : action === "stop"
-            ? "Future repeats stopped. Earlier expenses stay."
-            : action === "pause"
-              ? "Repeats paused."
-              : "Repeats resumed. Dates during the pause are skipped.",
+      setAction(null);
+      setNotice(
+        mode === "stop"
+          ? "Recurring transaction ended. Existing history is unchanged."
+          : mode === "restart"
+            ? "Recurring transaction restarted. Inactive periods were skipped."
+            : "Future recurring transactions updated. Past transactions are unchanged.",
       );
       setAttempt((v) => v + 1);
     } catch (err) {
-      setStop(null);
-      setError(
+      setActionError(
         err instanceof Error
           ? err.message
-          : "Could not update this recurring expense.",
+          : "Could not save. Retry or refresh the list.",
       );
     } finally {
-      actionLock.current = false;
+      lock.current = false;
       setBusy(false);
     }
   };
-  if (!loading && !error && !rules.length && !expanded && !message) return null;
+  const complete = async (item: PendingRecurringEntry) => {
+    const uid = auth.currentUser?.uid;
+    if (!uid || lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setActionError("");
+    try {
+      await completeRecurringPending(uid, familyId, item.id);
+      if (activeFamily.current !== familyId || auth.currentUser?.uid !== uid)
+        return;
+      setAttachment(null);
+      setNotice(
+        "Receipt saved and transaction added. Budget totals have been refreshed.",
+      );
+      setAttempt((v) => v + 1);
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : "Could not complete the pending transaction. Retry.",
+      );
+      throw err;
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  };
   return (
-    <View style={{ marginTop: 16, gap: 8 }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Recurring expenses"
-        accessibilityState={{ expanded }}
-        onPress={() => setExpanded((v) => !v)}
-        style={{
-          minHeight: 48,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 8,
-        }}
-      >
-        <Text style={[ui.body, { flex: 1, fontWeight: "600" }]}>
-          Recurring expenses
-        </Text>
-        {rules.length ? <Text style={ui.badgeText}>{rules.length}</Text> : null}
-        <Ionicons
-          name={expanded ? "chevron-up" : "chevron-down"}
-          size={18}
-          color={t.muted}
-        />
-      </Pressable>
-      {loading ? (
-        <Text style={ui.helper}>Loading recurring expenses…</Text>
-      ) : null}
-      {message ? (
+    <View style={{ gap: 16 }}>
+      {notice ? (
         <Text accessibilityLiveRegion="polite" style={ui.helper}>
-          {message}
+          {notice}
         </Text>
       ) : null}
+      <View style={ui.card}>
+        <Text style={ui.heading}>Upcoming recurring forecast</Text>
+        <AppPicker
+          accessibilityLabel="Forecast month"
+          selectedValue={month}
+          onValueChange={setMonth}
+          options={monthOptions}
+        />
+        <Text style={ui.helper}>
+          Planned transactions only. This does not change your allowance or
+          spending before transactions are added.
+        </Text>
+        {forecast ? (
+          <>
+            <View style={ui.row}>
+              <Text style={[ui.body, { flex: 1 }]}>Expenses</Text>
+              <Text style={ui.name}>{money(forecast.expenses)}</Text>
+            </View>
+            <View style={ui.row}>
+              <Text style={[ui.body, { flex: 1 }]}>Income</Text>
+              <Text style={[ui.name, { color: t.tealText }]}>
+                {money(forecast.income)}
+              </Text>
+            </View>
+          </>
+        ) : null}
+      </View>
       {error ? (
-        <View>
-          <Text
-            accessibilityRole="alert"
-            style={{ color: t.danger, fontSize: 13 }}
-          >
+        <>
+          <Text accessibilityRole="alert" style={{ color: t.dangerText }}>
             {error}
           </Text>
           <PrimaryButton
-            variant="text"
-            title="Retry recurring expenses"
+            title="Retry recurring transactions"
             onPress={() => setAttempt((v) => v + 1)}
           />
+        </>
+      ) : null}
+      {loading ? (
+        <Text style={ui.helper}>Loading recurring transactions…</Text>
+      ) : null}
+      {pending.length ? (
+        <View style={ui.card}>
+          <Text style={ui.heading}>Pending receipts</Text>
+          <Text style={ui.helper}>
+            These due transactions are not in your entries yet. Any current
+            family member can attach the receipt.
+          </Text>
+          {pending.map((item) => (
+            <View
+              key={item.id}
+              style={{
+                gap: 8,
+                borderTopWidth: 1,
+                borderTopColor: t.border,
+                paddingTop: 12,
+              }}
+            >
+              <View style={ui.row}>
+                <Text style={[ui.name, { flex: 1 }]}>
+                  {item.note || item.categoryName}
+                </Text>
+                <Text style={ui.name}>{money(item.amount)}</Text>
+              </View>
+              <Text style={ui.helper}>
+                {item.categoryName} · {item.date}
+              </Text>
+              <PrimaryButton
+                title="Attach receipt to pending entry"
+                variant="outline"
+                onPress={() => {
+                  setHasPendingReceipt(false);
+                  setAttachment(item);
+                  setActionError("");
+                }}
+              />
+            </View>
+          ))}
         </View>
       ) : null}
-      {expanded && !loading ? (
-        <View style={{ gap: 12 }}>
-          {!rules.length ? (
-            <Text style={ui.helper}>No active recurring expenses.</Text>
+      {!loading && !rules.length && !error ? (
+        <Text style={ui.helper}>
+          No recurring transactions yet. Enable Recurring transaction when
+          adding an expense or income.
+        </Text>
+      ) : null}
+      {rules.map((rule) => (
+        <View key={rule.id} style={ui.card}>
+          <View style={ui.row}>
+            <Text style={[ui.heading, { flex: 1 }]}>
+              {rule.note || rule.categoryName}
+            </Text>
+            <Text
+              style={[
+                ui.name,
+                {
+                  fontWeight: "600",
+                  color: rule.type === "income" ? t.tealText : t.text,
+                },
+              ]}
+            >
+              {rule.type === "income" ? "+" : ""}
+              {money(rule.amount)}
+            </Text>
+          </View>
+          <Text style={ui.helper}>
+            {rule.categoryName} ·{" "}
+            {recurrenceFrequencies.find((f) => f.value === rule.frequency)
+              ?.label || rule.frequency}
+          </Text>
+          <Text
+            style={[
+              ui.body,
+              { color: rule.state === "active" ? t.tealText : t.muted },
+            ]}
+          >
+            {rule.state === "active" ? "Active" : "Ended"}
+            {rule.nextDueDate && rule.state === "active"
+              ? ` · Next: ${rule.nextDueDate}`
+              : ""}
+          </Text>
+          {rule.reason && rule.reason !== "paused" ? (
+            <Text style={ui.helper}>
+              This schedule needs review before restarting. Check the category,
+              budget area and responsible member.
+            </Text>
+          ) : null}
+          {rule.state === "active" ? (
+            <>
+              <PrimaryButton
+                title="Edit future transactions"
+                variant="outline"
+                onPress={() => open(rule, "edit")}
+              />
+              <PrimaryButton
+                title={
+                  rule.type === "income"
+                    ? "End Recurring Income"
+                    : "End Recurring Expense"
+                }
+                variant="text"
+                onPress={() => open(rule, "stop")}
+              />
+            </>
           ) : (
-            rules.map((rule) => (
-              <View
-                key={rule.id}
-                style={{
-                  borderTopWidth: 1,
-                  borderTopColor: t.border,
-                  paddingTop: 12,
-                  gap: 5,
-                }}
-              >
-                <View style={ui.row}>
-                  <Text style={[ui.name, { flex: 1, fontWeight: "600" }]}>
-                    {rule.categoryName}
-                  </Text>
-                  <Text
-                    style={{ fontVariant: ["tabular-nums"], fontWeight: "600" }}
-                  >
-                    ${rule.amount.toFixed(2)}
-                  </Text>
-                </View>
-                <Text style={ui.helper}>
-                  {recurrenceFrequencies.find((f) => f.value === rule.frequency)
-                    ?.label || rule.frequency}{" "}
-                  ·{" "}
-                  {rule.state === "paused"
-                    ? "Paused"
-                    : `Next: ${rule.nextDueDate}`}
-                </Text>
-                <Text style={ui.helper}>
-                  {rule.endMode === "count"
-                    ? `${rule.postedCount} of ${rule.count} entries added`
-                    : rule.endMode === "date"
-                      ? `Ends ${rule.untilDate}`
-                      : "Until stopped"}{" "}
-                  · {rule.timeZone}
-                </Text>
-                {rule.reason && reasons[rule.reason] ? (
-                  <Text style={ui.helper}>{reasons[rule.reason]}</Text>
-                ) : null}
-                <View style={{ flexDirection: "row", gap: 8 }}>
-                  <View style={{ flex: 1 }}>
-                    <PrimaryButton
-                      title={
-                        rule.state === "paused"
-                          ? "Resume repeats"
-                          : "Pause repeats"
-                      }
-                      variant="outline"
-                      disabled={busy}
-                      onPress={() =>
-                        void act(
-                          rule,
-                          rule.state === "paused" ? "resume" : "pause",
-                        )
-                      }
-                    />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <PrimaryButton
-                      title="Stop repeats"
-                      variant="text"
-                      disabled={busy}
-                      onPress={() => setStop(rule)}
-                    />
-                  </View>
-                </View>
-              </View>
-            ))
+            <PrimaryButton
+              title="Restart"
+              variant="outline"
+              onPress={() => open(rule, "restart")}
+            />
           )}
         </View>
-      ) : null}
+      ))}
       <SettingsSheet
-        visible={Boolean(stop)}
-        title="Stop recurring expense?"
+        visible={Boolean(action)}
+        title={
+          action?.mode === "stop"
+            ? "End recurring transaction?"
+            : action?.mode === "restart"
+              ? "Restart recurring transaction?"
+              : "Edit future transactions"
+        }
         busy={busy}
         onClose={() => {
-          if (!busy) setStop(null);
+          if (!busy) setAction(null);
         }}
       >
-        <Text style={ui.body}>
-          Future entries for this schedule will stop. Expenses already added to
-          the family budget stay.
-        </Text>
+        {action?.mode === "stop" ? (
+          <Text style={ui.body}>
+            This recurring{" "}
+            {action.rule.type === "income" ? "income" : "expense"} will be
+            stopped. It will no longer be automatically added to your future
+            monthly {action.rule.type === "income" ? "income" : "expenses"}.
+            Your existing transaction history will remain unchanged.
+          </Text>
+        ) : (
+          <>
+            <FormLabel>Amount for future transactions</FormLabel>
+            <AppTextInput
+              accessibilityLabel="Future recurring amount"
+              editable={!busy}
+              value={amount}
+              keyboardType="decimal-pad"
+              inputMode="decimal"
+              onChangeText={setAmount}
+            />
+            {action?.mode === "edit" ? (
+              <>
+                <FormLabel>Recurrence period</FormLabel>
+                <AppPicker
+                  accessibilityLabel="Future recurrence period"
+                  selectedValue={period}
+                  onValueChange={setPeriod}
+                  options={recurrenceFrequencies}
+                  disabled={busy}
+                />
+                <FormLabel>Next scheduled date</FormLabel>
+                <AppDateField
+                  label="Next recurring date"
+                  value={nextDate}
+                  onChange={setNextDate}
+                  disabled={busy}
+                />
+                <FormLabel>Description</FormLabel>
+                <AppTextInput
+                  accessibilityLabel="Recurring description"
+                  value={description}
+                  onChangeText={setDescription}
+                  editable={!busy}
+                />
+                <Text style={ui.helper}>
+                  Only future transactions change. A frequency change starts
+                  from the next date you choose.
+                </Text>
+              </>
+            ) : (
+              <Text style={ui.body}>
+                This recurring{" "}
+                {action?.rule.type === "income" ? "income" : "expense"} will
+                become active again. Future{" "}
+                {action?.rule.type === "income" ? "income" : "expenses"} will be
+                automatically added{" "}
+                {Number.isFinite(Number(amount))
+                  ? money(Number(amount))
+                  : "at the chosen amount"}{" "}
+                according to its recurrence schedule until you end it. Inactive
+                periods are skipped. Next:{" "}
+                {action?.rule.restartDate || "review the schedule"}.
+              </Text>
+            )}
+          </>
+        )}
+        {actionError ? (
+          <Text accessibilityRole="alert" style={{ color: t.dangerText }}>
+            {actionError}
+          </Text>
+        ) : null}
         <PrimaryButton
-          title="Stop future entries"
-          variant="danger"
+          title={
+            action?.mode === "stop"
+              ? "Confirm end"
+              : action?.mode === "restart"
+                ? "Confirm restart"
+                : "Save future changes"
+          }
           loading={busy}
-          onPress={() => {
-            if (stop) void act(stop, "stop");
-          }}
+          onPress={() => void save()}
         />
         <PrimaryButton
           title="Cancel"
           variant="text"
           disabled={busy}
-          onPress={() => setStop(null)}
+          onPress={() => setAction(null)}
+        />
+        {actionError ? (
+          <PrimaryButton
+            title="Refresh and review"
+            variant="text"
+            disabled={busy}
+            onPress={() => {
+              setAction(null);
+              setAttempt((v) => v + 1);
+            }}
+          />
+        ) : null}
+      </SettingsSheet>
+      <SettingsSheet
+        visible={Boolean(attachment)}
+        title="Complete pending receipt"
+        busy={busy}
+        onClose={() => {
+          if (!busy) setAttachment(null);
+        }}
+      >
+        {attachment ? (
+          <>
+            <Text style={ui.body}>
+              {attachment.note || attachment.categoryName} ·{" "}
+              {money(attachment.amount)} · {attachment.date}
+            </Text>
+            <ReceiptPanel
+              transactionId={attachment.id}
+              onReceiptAvailabilityChange={setHasPendingReceipt}
+              onReceiptSaved={() => complete(attachment)}
+            />
+            <PrimaryButton
+              title="Add entry with saved receipt"
+              disabled={busy || !hasPendingReceipt}
+              onPress={() => void complete(attachment).catch(() => {})}
+            />
+          </>
+        ) : null}
+        {actionError ? (
+          <Text accessibilityRole="alert" style={{ color: t.dangerText }}>
+            {actionError}
+          </Text>
+        ) : null}
+        <PrimaryButton
+          title="Close"
+          variant="text"
+          disabled={busy}
+          onPress={() => setAttachment(null)}
         />
       </SettingsSheet>
     </View>

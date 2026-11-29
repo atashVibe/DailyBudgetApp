@@ -1047,26 +1047,23 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
       `${uid}-area`,
     );
     await expect(
-      page.getByLabel("Entry category", { exact: true }),
-    ).toHaveValue(`${uid}-expense`);
+      page.getByRole("button", { name: "Entry category", exact: true }),
+    ).toContainText("Groceries");
+    await page
+      .getByRole("button", { name: "Entry category", exact: true })
+      .click();
+    const choices = page.getByRole("dialog", {
+      name: "Choose category or transaction type",
+      exact: true,
+    });
+    for (const type of ["Income", "Refund", "Cashback"])
+      await expect(
+        choices.getByRole("radio", { name: type, exact: true }),
+      ).toBeVisible();
     await expect(
-      page
-        .getByLabel("Entry category", { exact: true })
-        .locator("option")
-        .filter({ hasText: "+ Income" }),
-    ).toHaveCount(1);
-    await expect(
-      page
-        .getByLabel("Entry category", { exact: true })
-        .locator("option")
-        .filter({ hasText: "+ Refund" }),
-    ).toHaveCount(1);
-    await expect(
-      page
-        .getByLabel("Entry category", { exact: true })
-        .locator("option")
-        .filter({ hasText: "+ Cashback" }),
-    ).toHaveCount(1);
+      choices.getByRole("radio", { name: "Groceries", exact: true }),
+    ).toBeVisible();
+    await choices.getByRole("button", { name: "Cancel", exact: true }).click();
     await page
       .getByRole("button", { name: "View all recent entries", exact: true })
       .click();
@@ -1086,8 +1083,9 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
     ).toBe(4);
     await page.getByPlaceholder("0.00").fill("12.50");
     await page
-      .getByLabel("Entry category", { exact: true })
-      .selectOption(`${uid}-income`);
+      .getByRole("button", { name: "Entry category", exact: true })
+      .click();
+    await page.getByRole("radio", { name: "Income", exact: true }).click();
     await expect(
       page.getByRole("button", { name: "Add entry", exact: true }),
     ).toBeVisible();
