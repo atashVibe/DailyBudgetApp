@@ -1183,6 +1183,7 @@ test("Google account creation is available on signup and keeps a fresh invitatio
       "closed before it finished",
       { timeout: 15000 },
     );
+    await fullyInView(invited, invited.getByRole("alert"));
     await expect(google).toBeEnabled();
     const opened = invited.waitForEvent("popup");
     await google.click();

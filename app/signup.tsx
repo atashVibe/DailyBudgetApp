@@ -35,6 +35,7 @@ export default function SignupScreen() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
+  const [googleMessage, setGoogleMessage] = useState("");
   const [mode, setMode] = useState<"start" | "join" | null>(
     validInvitationCode(params.inviteCode) ? "join" : null,
   );
@@ -64,12 +65,13 @@ export default function SignupScreen() {
   const handleGoogleSignup = async () => {
     if (submitting.current || !googleReady) return;
     if (mode === "join" && !validInvitationCode(inviteCode)) {
-      setMessage("Enter a valid invitation code.");
+      setGoogleMessage("Enter a valid invitation code.");
       return;
     }
     submitting.current = true;
     setLoading(true);
     setMessage("");
+    setGoogleMessage("");
     try {
       const code = validInvitationCode(inviteCode)
         ? inviteCode
@@ -83,7 +85,7 @@ export default function SignupScreen() {
         router.replace({ pathname: "/join-invitation", params: { code } });
       else router.replace("/");
     } catch (error) {
-      setMessage(googleSignInMessage(error));
+      setGoogleMessage(googleSignInMessage(error));
     } finally {
       submitting.current = false;
       setLoading(false);
@@ -113,6 +115,7 @@ export default function SignupScreen() {
         clearForm();
         setMessage("");
         setMode(null);
+        setGoogleMessage("");
       };
     }, [params.inviteCode]),
   );
@@ -121,6 +124,8 @@ export default function SignupScreen() {
     if (submitting.current) return;
     submitting.current = true;
     setLoading(true);
+    setGoogleMessage("");
+    setMessage("");
     let newAccountCreated = false;
     let pendingFamily: { ref: ReturnType<typeof doc>; name: string } | null =
       null;
@@ -312,6 +317,18 @@ export default function SignupScreen() {
           disabled={loading || !googleReady}
           onPress={() => void handleGoogleSignup()}
         />
+        {googleMessage ? (
+          <Text
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            style={[
+              uiStyles.helper,
+              { color: uiTokens.dangerText, marginBottom: 8 },
+            ]}
+          >
+            {googleMessage}
+          </Text>
+        ) : null}
         <Text style={[uiStyles.helper, { textAlign: "center" }]}>
           Use Google to create an account or sign in. No app password is needed.
         </Text>
