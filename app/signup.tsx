@@ -36,13 +36,11 @@ export default function SignupScreen() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
   const [googleMessage, setGoogleMessage] = useState("");
-  const [mode, setMode] = useState<"start" | "join" | null>(
-    validInvitationCode(params.inviteCode) ? "join" : null,
-  );
+  // A static export has no request query. Match its initial markup, then use
+  // the existing effect below to apply invitation context after hydration.
+  const [mode, setMode] = useState<"start" | "join" | null>(null);
   const [familyName, setFamilyName] = useState("");
-  const [inviteCode, setInviteCode] = useState(
-    validInvitationCode(params.inviteCode) ? params.inviteCode : "",
-  );
+  const [inviteCode, setInviteCode] = useState("");
   const [loading, setLoading] = useState(false);
   const submitting = useRef(false);
   const [googleReady, setGoogleReady] = useState(Platform.OS !== "web");
@@ -97,6 +95,9 @@ export default function SignupScreen() {
       setInviteCode(params.inviteCode);
     }
   }, [params.inviteCode]);
+
+  const joiningFromLink =
+    mode === "join" && validInvitationCode(params.inviteCode);
 
   const clearForm = () => {
     setEmail("");
@@ -306,7 +307,7 @@ export default function SignupScreen() {
   return (
     <AuthCard title="Create account">
       <Text style={uiStyles.helper}>
-        {validInvitationCode(params.inviteCode)
+        {joiningFromLink
           ? "Create your account to join the invited family."
           : "Use Google, or choose a family option and create an account with email."}
       </Text>
@@ -344,9 +345,7 @@ export default function SignupScreen() {
           </Text>
         ) : null}
       </View>
-      {!validInvitationCode(params.inviteCode) ? (
-        <ModeToggle mode={mode} onSelect={setMode} />
-      ) : null}
+      {!joiningFromLink ? <ModeToggle mode={mode} onSelect={setMode} /> : null}
       {mode && (
         <>
           {mode === "start" && (

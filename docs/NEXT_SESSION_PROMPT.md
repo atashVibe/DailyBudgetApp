@@ -1,5 +1,13 @@
 # DailyBudget Next-Session Prompt
 
+## Family Budget published; static invitation startup follow-up — November 30, 2026
+
+PR #27 merged as `0f3760c`; CI `46596697489` and Pages `46597949971` passed. Family Budget branding, wallet icons, four-step help, all-member/Admin labels and collapsed areas are published. Served bundle `entry-106c76501b2f5b39f3ce09ca2956908f.js` and all public install icons were verified.
+
+Live checking then found a recoverable static-HTML mismatch only on direct invitation signup. `codex/signup-static-startup` applies query-specific signup state/copy after the matching initial render and adds an isolated built-static-site browser check to the existing UI runner. Local iPhone 3 and static startup 3 checks pass, including invitation reload; final CI/re-publication are recorded in its PR. Backend contracts and financial logic are unchanged.
+
+Owner-authenticated Functions deployment for email/server branding and Google/Firebase-hosted name settings remain separate final steps; existing SMTP credentials and all project/app IDs are preserved. Do not request another database/index deployment or move the Milestone 2 tag.
+
 ## Family Budget rename and welcome guide — November 30, 2026
 
 Active branch `codex/family-budget-branding` implements the owner's wallet icon, Family Budget display name, four-step first-use dashboard guide, all active family members with Admin labels, and collapsed budget areas. See [branding and guide behavior](FAMILY_BUDGET_BRANDING.md). App/backend identifiers and the existing public URL are preserved. The only new stored preference is optional `quickStartVersion` on the user's own profile plus a versioned local fallback; no financial/schema migration or new endpoint is needed.

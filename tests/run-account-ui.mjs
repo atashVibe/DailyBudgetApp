@@ -119,6 +119,10 @@ try {
     if (code !== 0)
       throw new Error(`Browser checks failed for ${config} (${code}).`);
   }
+  const staticAuth = start(["tests/run-static-auth-ui.mjs"]);
+  const [staticCode] = await once(staticAuth, "exit");
+  if (staticCode !== 0)
+    throw new Error("Static authentication startup checks failed.");
 } finally {
   stop();
 }
