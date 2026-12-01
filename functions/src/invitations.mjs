@@ -17,9 +17,9 @@ export function invitationEmail(email, familyName, role, code, expiresAt) {
     .slice(0, 100);
   return {
     to: email,
-    subject: "You're invited to DailyBudget",
+    subject: "You're invited to Family Budget",
     text: [
-      `You have been invited to join ${name} on DailyBudget as ${role === "admin" ? "an administrator" : "a member"}.`,
+      `You have been invited to join ${name} on Family Budget as ${role === "admin" ? "an administrator" : "a member"}.`,
       "",
       `Invitation code: ${code}`,
       `Join: ${invitationLink(code)}`,

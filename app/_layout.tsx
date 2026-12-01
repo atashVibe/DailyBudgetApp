@@ -1,3 +1,5 @@
+import Head from "expo-router/head";
+import { APP_NAME } from "../constants/branding";
 import { useEffect, useState } from "react";
 import { useResumeConnection } from "../hooks/useResumeConnection";
 import { Stack } from "expo-router";
@@ -20,7 +22,7 @@ export default function RootLayout() {
   if (!loaded && !error && !fontWaitEnded)
     return (
       <View
-        accessibilityLabel="Loading DailyBudget"
+        accessibilityLabel="Loading Family Budget"
         accessibilityState={{ busy: true }}
         style={{
           flex: 1,
@@ -50,7 +52,10 @@ export default function RootLayout() {
     );
   return (
     <>
-      <Stack screenOptions={{ headerShown: false }}>
+      <Head>
+        <title>{APP_NAME}</title>
+      </Head>
+      <Stack screenOptions={{ headerShown: false, title: APP_NAME }}>
         <Stack.Screen name="login" />
         <Stack.Screen name="signup" />
         <Stack.Screen name="(drawer)" />

@@ -177,7 +177,7 @@ export const familyInvitationsApi = onRequest(
           auth: getAuth(),
           send: (message) =>
             transport.sendMail({
-              from: { name: "DailyBudget", address: invitationUser.value() },
+              from: { name: "Family Budget", address: invitationUser.value() },
               ...message,
               disableFileAccess: true,
               disableUrlAccess: true,

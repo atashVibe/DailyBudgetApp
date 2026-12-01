@@ -26,7 +26,8 @@ export type ExportBudgetArea = {
   name: string;
 };
 
-export type FamilyAdmin = {
+export type FamilyMember = {
+  role: FamilyRole;
   userId: string;
   name: string | null;
   email: string | null;
@@ -208,12 +209,12 @@ export async function getFamilyBudgetAreas(
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export async function getFamilyAdmins(
+export async function getFamilyMembers(
   familyId: string,
   currentUserId: string,
   currentUserEmail?: string | null,
   currentUserName?: string | null,
-): Promise<FamilyAdmin[]> {
+): Promise<FamilyMember[]> {
   const [memberSnapshot, inviteSnapshot] = await Promise.all([
     getDocs(
       query(collection(db, "familyMembers"), where("familyId", "==", familyId)),
@@ -226,12 +227,7 @@ export async function getFamilyAdmins(
   const invitedEmails = new Map<string, string>();
   inviteSnapshot.docs.forEach((item) => {
     const data = item.data();
-    if (
-      data.role === "admin" &&
-      data.status === "accepted" &&
-      data.acceptedBy &&
-      data.email
-    ) {
+    if (data.status === "accepted" && data.acceptedBy && data.email) {
       invitedEmails.set(data.acceptedBy, String(data.email));
     }
   });
@@ -257,8 +253,12 @@ export async function getFamilyAdmins(
 
   return memberSnapshot.docs
     .map((item) => item.data())
-    .filter((member) => member.role === "admin" && member.status === "active")
+    .filter(
+      (member) =>
+        member.status === "active" && typeof member.userId === "string",
+    )
     .map((member) => ({
+      role: member.role === "admin" ? ("admin" as const) : ("member" as const),
       userId: String(member.userId),
       name:
         member.displayName ||

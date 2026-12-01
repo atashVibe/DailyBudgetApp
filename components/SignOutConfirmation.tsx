@@ -91,11 +91,11 @@ export default function SignOutConfirmation({
               accessibilityRole="header"
               style={{ fontSize: 18, fontWeight: "700" }}
             >
-              Sign out of DailyBudget?
+              Sign out of Family Budget?
             </Text>
             <Text style={{ lineHeight: 22 }}>
               Unsaved changes will be lost. Choose Stay signed in to keep using
-              DailyBudget.
+              Family Budget.
             </Text>
             {error ? (
               <Text accessibilityRole="alert" style={{ color: "#B91C1C" }}>

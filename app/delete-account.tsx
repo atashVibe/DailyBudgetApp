@@ -5,7 +5,7 @@ export default function DeletionInfoScreen() {
   return (
     <PublicInfoPage
       title="Account & data deletion"
-      introduction="You can delete your DailyBudget account in the app or request help by email. You do not need to sign in to read this page or contact support."
+      introduction="You can delete your Family Budget account in the app or request help by email. You do not need to sign in to read this page or contact support."
       sections={[
         {
           title: "Delete in the app",
@@ -13,7 +13,7 @@ export default function DeletionInfoScreen() {
         },
         {
           title: "Request deletion by email",
-          body: "Email dailybudgethub@gmail.com with the subject “DailyBudget deletion request”. Tell us the account email you used and whether you want the account deleted or help removing particular personal information. If possible, send the request from your account email. If you cannot sign in or use an Apple relay email, explain that in your message. We will need to verify ownership before deleting or disclosing account information. Never email passwords, verification codes, or identity documents.",
+          body: "Email dailybudgethub@gmail.com with the subject “Family Budget deletion request”. Tell us the account email you used and whether you want the account deleted or help removing particular personal information. If possible, send the request from your account email. If you cannot sign in or use an Apple relay email, explain that in your message. We will need to verify ownership before deleting or disclosing account information. Never email passwords, verification codes, or identity documents.",
         },
         {
           title: "What is removed and what may remain",
@@ -30,7 +30,7 @@ export default function DeletionInfoScreen() {
       ]}
     >
       <Link
-        href="mailto:dailybudgethub@gmail.com?subject=DailyBudget%20deletion%20request"
+        href="mailto:dailybudgethub@gmail.com?subject=Family Budget%20deletion%20request"
         style={{
           color: "#155E50",
           textDecorationLine: "underline",

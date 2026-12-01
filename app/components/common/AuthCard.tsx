@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
+import BrandHeader from "./BrandHeader";
 import AppScreen from "./AppScreen";
 import Text from "./AppText";
 import { uiStyles as ui } from "./dashboardStyles";
@@ -16,7 +17,7 @@ export default function AuthCard({
       <View
         style={{ width: "100%", maxWidth: 480, alignSelf: "center", gap: 16 }}
       >
-        <Text style={[ui.heading, { textAlign: "center" }]}>DailyBudget</Text>
+        <BrandHeader />
         <View style={[ui.card, { marginBottom: 0, gap: 16 }]}>
           <Text
             accessibilityRole="header"

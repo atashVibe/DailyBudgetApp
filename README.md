@@ -1,50 +1,51 @@
-# Welcome to your Expo app 👋
+# Family Budget
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A shared family budgeting app built with Expo and Firebase. [Open the web app](https://atashvibe.github.io/DailyBudgetApp/).
 
-## Get started
+Track expenses, income, refunds and cashback; organize expense categories; share a family budget and Premium receipt storage; and manage automatic recurring transactions. A four-step first-use guide introduces the app, and Family settings lists active members with administrators marked.
 
-1. Install dependencies
+The visible name is **Family Budget**. Existing repository paths, app identifiers and Firebase project references retain their original names so existing accounts, installations and invitation links keep working.
 
-   ```bash
-   npm install
-   ```
+## Development
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Use Node 24. Install the app and Functions dependencies:
 
 ```bash
-npm run reset-project
+npm ci
+npm ci --prefix functions --engine-strict
+npx expo start --web
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+The app uses the configured Firebase backend. The automated browser and integration commands below use an isolated demo project, test accounts and files.
 
-## Learn more
+## Checks
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npm run lint
+npx tsc --noEmit
+npm run test:finance
+npm --prefix functions test
+npm run test:receipts:emulator
+npm run test:accounts:browser
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## App icon
 
-## Join the community
+Replace `assets/images/family-budget-source.png`, then run:
 
-Join our community of developers creating universal apps.
+```bash
+node scripts/prepare-brand-icons.cjs
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+This creates the native, splash, web and home-screen icon sizes. Native launcher name/icon updates require a new native build.
+
+## Project guides
+
+- [Current roadmap](docs/ROADMAP.md)
+- [Family Budget branding and welcome guide](docs/FAMILY_BUDGET_BRANDING.md)
+- [Family categories and recurring transactions](docs/CATEGORIES_RECURRING_UPGRADE.md)
+- [Receipt setup](docs/RECEIPTS_SETUP.md)
+- [Subscriptions and owner controls](docs/SUBSCRIPTIONS_ADMIN.md)
+- [Next-session handoff](docs/NEXT_SESSION_PROMPT.md)
+
+Use the shared app components and styles described in [AGENTS.md](AGENTS.md).

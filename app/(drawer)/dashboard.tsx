@@ -1,3 +1,4 @@
+import QuickStartGuide from "../components/QuickStartGuide";
 import { useFocusEffect, useRouter } from "expo-router";
 import {
   collection,
@@ -90,6 +91,7 @@ export default function DashboardScreen() {
     setEditingEntry(null);
   };
   const [familyId, setFamilyId] = useState<string | null>(null);
+  const [quickStartVersion, setQuickStartVersion] = useState(0);
   const [isAdmin, setIsAdmin] = useState(false);
 
   useFocusEffect(
@@ -128,6 +130,7 @@ export default function DashboardScreen() {
             return snapshot;
           });
           if (!active) return;
+          setQuickStartVersion(Number(userSnap.data()?.quickStartVersion || 0));
           const nextFamilyId = userSnap.data()?.activeFamilyId as
             | string
             | undefined;
@@ -356,6 +359,13 @@ export default function DashboardScreen() {
         alignItems: "stretch",
       }}
     >
+      {familyId && auth.currentUser && (
+        <QuickStartGuide
+          key={auth.currentUser.uid}
+          userId={auth.currentUser.uid}
+          showAutomatically={quickStartVersion < 1}
+        />
+      )}
       {entriesLoaded ? (
         <BudgetSummaryCard
           dailyBudget={dailyBudget}

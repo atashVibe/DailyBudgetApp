@@ -23,7 +23,7 @@ export function productMapping(config, store, productId, basePlanId) {
   if (matches.length !== 1)
     throw new ReceiptError(
       409,
-      "This store product has not been configured for DailyBudget.",
+      "This store product has not been configured for Family Budget.",
       "product-not-configured",
     );
   return matches[0];
@@ -55,7 +55,7 @@ export function googleSnapshot(data, config, now) {
   if (!/^[a-f0-9-]{36}$/i.test(bindingId || ""))
     throw new ReceiptError(
       409,
-      "This purchase is not linked to a DailyBudget family.",
+      "This purchase is not linked to a Family Budget family.",
       "purchase-not-bound",
     );
   return {
@@ -217,7 +217,7 @@ export function createStoreVerifier({
       )
         throw new ReceiptError(
           409,
-          "This Apple purchase is not linked to this DailyBudget family.",
+          "This Apple purchase is not linked to this Family Budget family.",
           "purchase-not-bound",
         );
       return {

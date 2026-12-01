@@ -128,7 +128,7 @@ export default function InviteFamilyScreen() {
   const share = () =>
     run(async () => {
       if (!result?.joinUrl || !result.code) return;
-      const text = `Join our family on DailyBudget using ${result.email}.\nCode: ${result.code}\n${result.joinUrl}\nExpires: ${new Date(result.expiresAt || 0).toLocaleString()}`;
+      const text = `Join our family on Family Budget using ${result.email}.\nCode: ${result.code}\n${result.joinUrl}\nExpires: ${new Date(result.expiresAt || 0).toLocaleString()}`;
       if (
         Platform.OS === "web" &&
         typeof navigator !== "undefined" &&
@@ -250,7 +250,7 @@ export default function InviteFamilyScreen() {
               onPress={() => void create(true, true)}
             />
             <Text style={{ fontSize: 13, color: uiTokens.muted }}>
-              Send a fresh code to this email, including existing DailyBudget
+              Send a fresh code to this email, including existing Family Budget
               accounts. Wait one minute between emails to the same person.
             </Text>
           </View>

@@ -1,4 +1,8 @@
+import { dismissQuickStartAutomatically } from "./quick-start-test-helper.mjs";
 import { test, expect } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await dismissQuickStartAutomatically(page);
+});
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 
@@ -156,6 +160,7 @@ async function chooseGoogle(popup, email) {
   await popup.getByRole("button", { name: /Sign in with/ }).click();
 }
 async function login(page, account, google = true) {
+  await dismissQuickStartAutomatically(page);
   await page.goto("/login");
   const button = page.getByRole("button", {
     name: "Continue with Google",
@@ -229,7 +234,7 @@ test("wrong Google identity and cancellation keep the original account and data"
   await chooseGoogle(await googlePopup(page, () => button.click()), wrongEmail);
   await expect(
     page.getByText(
-      "Choose the same Google account you use for DailyBudget. Nothing was deleted.",
+      "Choose the same Google account you use for Family Budget. Nothing was deleted.",
       { exact: true },
     ),
   ).toBeVisible();

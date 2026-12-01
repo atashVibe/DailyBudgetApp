@@ -1,3 +1,4 @@
+import QuickStartGuide from "../components/QuickStartGuide";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { useRouter, useFocusEffect } from "expo-router";
 import { onAuthStateChanged } from "firebase/auth";
@@ -35,7 +36,7 @@ import {
   type Category,
   type CategoryType,
 } from "../../services/categories";
-import { getFamilyAdmins, type FamilyAdmin } from "../../services/families";
+import { getFamilyMembers, type FamilyMember } from "../../services/families";
 import {
   deleteCurrentAccount,
   prepareAccountDeletion,
@@ -46,7 +47,7 @@ import LoadingSpinner from "../components/common/LoadingSpinner";
 import BudgetAreasSection from "../components/settings/BudgetAreasSection";
 import CategoriesSection from "../components/settings/CategoriesSection";
 import FamilyBudgetSection from "../components/settings/FamilyBudgetSection";
-import AdminsSection from "../components/settings/AdminsSection";
+import MembersSection from "../components/settings/MembersSection";
 import AccountSection from "../components/settings/AccountSection";
 import LeaveFamilySection from "../components/settings/LeaveFamilySection";
 import ProfileNameSection from "../components/settings/ProfileNameSection";
@@ -58,6 +59,7 @@ export default function SettingsScreen({
   accountOnly = false,
 }: { accountOnly?: boolean } = {}) {
   const requestSignOut = useRequestSignOut();
+  const [showGuide, setShowGuide] = useState(false);
   const [nameDialog, setNameDialog] = useState(false);
   const [profileBeforeEdit, setProfileBeforeEdit] = useState("");
   const [toast, setToast] = useState("");
@@ -70,8 +72,10 @@ export default function SettingsScreen({
   const [familyName, setFamilyName] = useState("");
   const [budgetInput, setBudgetInput] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
-  const [admins, setAdmins] = useState<FamilyAdmin[]>([]);
-  const [adminsLoading, setAdminsLoading] = useState(false);
+  const [members, setMembers] = useState<FamilyMember[]>([]);
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [membersError, setMembersError] = useState("");
+  const [membersAttempt, setMembersAttempt] = useState(0);
   const [profileName, setProfileName] = useState("");
   const [profileMessage, setProfileMessage] = useState("");
   const [familyId, setFamilyId] = useState<string | null>(null);
@@ -316,33 +320,39 @@ export default function SettingsScreen({
   }, [familyId, selectedCategoryBudgetAreaId, accountOnly]);
 
   useEffect(() => {
-    const loadAdmins = async () => {
+    let current = true;
+    const loadMembers = async () => {
       const user = auth.currentUser;
       if (accountOnly || !familyId || !user) {
-        setAdmins([]);
+        setMembers([]);
         return;
       }
-
-      setAdminsLoading(true);
+      setMembersLoading(true);
+      setMembersError("");
       try {
-        setAdmins(
-          await getFamilyAdmins(
-            familyId,
-            user.uid,
-            user.email,
-            user.displayName,
-          ),
+        const loaded = await getFamilyMembers(
+          familyId,
+          user.uid,
+          user.email,
+          user.displayName,
         );
-      } catch (error) {
-        console.error("Failed to load family administrators:", error);
-        setAdmins([]);
+        if (current && auth.currentUser?.uid === user.uid) setMembers(loaded);
+      } catch {
+        if (current) {
+          setMembers([]);
+          setMembersError(
+            "Could not load family members. Check your connection and retry.",
+          );
+        }
       } finally {
-        setAdminsLoading(false);
+        if (current) setMembersLoading(false);
       }
     };
-
-    void loadAdmins();
-  }, [familyId, accountOnly]);
+    void loadMembers();
+    return () => {
+      current = false;
+    };
+  }, [familyId, accountOnly, membersAttempt]);
 
   const handleSaveProfileName = async () => {
     const user = auth.currentUser;
@@ -353,9 +363,9 @@ export default function SettingsScreen({
       const savedName = await saveUserDisplayName(user, familyId, profileName);
       setProfileName(savedName);
       setProfileBeforeEdit(savedName);
-      setAdmins((currentAdmins) =>
-        currentAdmins.map((admin) =>
-          admin.isCurrentUser ? { ...admin, name: savedName } : admin,
+      setMembers((currentMembers) =>
+        currentMembers.map((member) =>
+          member.isCurrentUser ? { ...member, name: savedName } : member,
         ),
       );
       setProfileMessage("Name saved");
@@ -657,7 +667,24 @@ export default function SettingsScreen({
           onSaved={() => setToast("Budget updated")}
         />
         {profile}
-        <AdminsSection admins={admins} loading={adminsLoading} />
+        <PrimaryButton
+          title="How Family Budget works"
+          variant="outline"
+          onPress={() => setShowGuide(true)}
+        />
+        {showGuide && auth.currentUser && (
+          <QuickStartGuide
+            userId={auth.currentUser.uid}
+            open
+            onClose={() => setShowGuide(false)}
+          />
+        )}
+        <MembersSection
+          members={members}
+          loading={membersLoading}
+          error={membersError}
+          onRetry={() => setMembersAttempt((v) => v + 1)}
+        />
         <BudgetAreasSection
           budgetAreas={budgetAreas}
           newBudgetAreaName={newBudgetAreaName}

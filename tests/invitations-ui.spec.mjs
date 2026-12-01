@@ -1,4 +1,8 @@
+import { dismissQuickStartAutomatically } from "./quick-start-test-helper.mjs";
 import { test, expect } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await dismissQuickStartAutomatically(page);
+});
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 const backend = createRequire(
@@ -101,7 +105,7 @@ async function login(page, account, inviteCode, destination) {
 async function invitationContext(browser) {
   const { viewport, userAgent, isMobile, hasTouch, deviceScaleFactor } =
     test.info().project.use;
-  return browser.newContext({
+  const context = await browser.newContext({
     viewport,
     userAgent,
     isMobile,
@@ -109,6 +113,10 @@ async function invitationContext(browser) {
     deviceScaleFactor,
     ignoreHTTPSErrors: true,
   });
+  context.on("page", (page) => {
+    void dismissQuickStartAutomatically(page).catch(() => {});
+  });
+  return context;
 }
 async function fullyInView(page, locator) {
   await expect
@@ -548,6 +556,9 @@ test("360px settings save and cancel the budget, preserve RTL names and validate
   await page.getByRole("button", { name: "Save name", exact: true }).click();
   await expect(page.getByText("Name saved", { exact: true })).toBeVisible();
   expect((await auth.getUser(owner.uid)).displayName).toBe("علی تهرانی");
+  await page
+    .getByRole("button", { name: "Toggle budget area Daily Life", exact: true })
+    .click();
   await expect(
     page.getByRole("switch", {
       name: "Require receipt for Grocery",
@@ -826,7 +837,7 @@ test("branded verification requires confirmation, preserves joining and lets a m
       .exists,
   ).toBe(false);
   await page
-    .getByRole("button", { name: "Return to DailyBudget", exact: true })
+    .getByRole("button", { name: "Return to Family Budget", exact: true })
     .click();
   await expect(page).toHaveURL(new RegExp(`/join-invitation\\?code=${code}$`));
   await login(page, recipient, code);
@@ -1024,7 +1035,7 @@ test("branded password reset validates the form, updates only the intended accou
   expect(changed.status).toBe(200);
   expect((await changed.json()).localId).toBe(user.uid);
   await page
-    .getByRole("button", { name: "Return to DailyBudget", exact: true })
+    .getByRole("button", { name: "Return to Family Budget", exact: true })
     .click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto(`/auth-action?${generated.searchParams}`, {
@@ -1388,5 +1399,164 @@ test("a blocked family join shows an immediate standard dialog and keeps the exi
     ).toBeEnabled();
   } finally {
     await context.close();
+  }
+});
+
+test("first-use Family Budget guide has four steps, persists completion and can be reopened", async ({
+  page,
+}) => {
+  await page.removeLocatorHandler(
+    page.getByRole("dialog", { name: "Welcome to Family Budget", exact: true }),
+  );
+  const owner = await seed("quick-start");
+  await page.goto("/login");
+  await expect(page).toHaveTitle("Family Budget");
+  await expect(
+    page.getByRole("img", { name: "Family Budget app icon", exact: true }),
+  ).toBeVisible();
+  await login(page, owner);
+  const guide = page.getByRole("dialog", {
+    name: "Welcome to Family Budget",
+    exact: true,
+  });
+  const titles = [
+    "Set your family budget",
+    "Add your entries",
+    "Share with your family",
+    "Attach receipts and repeat",
+  ];
+  for (let i = 0; i < 4; i++) {
+    await expect(
+      guide.getByText(`Step ${i + 1} of 4`, { exact: true }),
+    ).toBeVisible();
+    await expect(guide.getByText(titles[i], { exact: true })).toBeVisible();
+    if (i < 3)
+      await guide.getByRole("button", { name: "Next", exact: true }).click();
+  }
+  await page.screenshot({
+    path: "test-results/family-budget-guide-phone.png",
+    fullPage: true,
+  });
+  await guide.getByRole("button", { name: "Get started", exact: true }).click();
+  await expect(guide).not.toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        (await db.doc(`users/${owner.uid}`).get()).data().quickStartVersion,
+    )
+    .toBe(1);
+  await page.reload();
+  await expect(
+    page.getByText("Budget overview", { exact: true }),
+  ).toBeVisible();
+  await expect(guide).not.toBeVisible();
+  await page.goto("/settings");
+  await page
+    .getByRole("button", { name: "How Family Budget works", exact: true })
+    .click();
+  await expect(guide.getByText("Step 1 of 4", { exact: true })).toBeVisible();
+  await guide.getByRole("button", { name: "Skip guide", exact: true }).click();
+  await expect(guide).not.toBeVisible();
+});
+
+test("family members lists active members with Admin badges and budget areas start collapsed", async ({
+  page,
+  browser,
+}) => {
+  const owner = await seed("all-members");
+  const member = {
+    uid: `${owner.uid}-member`,
+    email: `${owner.uid}-member@example.test`,
+    password: "EmulatorOnly123!",
+  };
+  await auth.createUser({ ...member, emailVerified: true });
+  await db.doc(`users/${member.uid}`).set({
+    activeFamilyId: owner.familyId,
+    role: "member",
+    email: member.email,
+  });
+  for (const [id, name, role, status, familyId] of [
+    [member.uid, "Alex Tester", "member", "active", owner.familyId],
+    [`${owner.uid}-admin`, "Jamie Admin", "admin", "active", owner.familyId],
+    [`${owner.uid}-left`, "Former Member", "member", "left", owner.familyId],
+    [
+      `${owner.uid}-other`,
+      "Hidden Stranger",
+      "member",
+      "active",
+      `${owner.familyId}-other`,
+    ],
+  ])
+    await db
+      .doc(`familyMembers/${familyId}_${id}`)
+      .set({ userId: id, familyId, displayName: name, role, status });
+  await login(page, owner);
+  await page.goto("/settings");
+  await expect(page.getByText("Family members", { exact: true })).toBeVisible();
+  await expect(page.getByTestId(`family-member-${member.uid}`)).toContainText(
+    "Alex Tester",
+  );
+  await expect(
+    page
+      .getByTestId(`family-member-${member.uid}`)
+      .getByText("Admin", { exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page
+      .getByTestId(`family-member-${owner.uid}-admin`)
+      .getByText("Admin", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Former Member", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Hidden Stranger", { exact: true })).toHaveCount(
+    0,
+  );
+  const area = page.getByRole("button", {
+    name: "Toggle budget area Daily Life",
+    exact: true,
+  });
+  await expect(area).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    page.getByRole("button", {
+      name: "Category actions for Grocery",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await area.click();
+  await expect(area).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    page.getByRole("button", {
+      name: "Category actions for Grocery",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.goto("/dashboard");
+  await page.goto("/settings");
+  await expect(area).toHaveAttribute("aria-expanded", "false");
+  await page.screenshot({
+    path: "test-results/family-budget-members-phone.png",
+    fullPage: true,
+  });
+  const regular = await browser.newPage({
+    baseURL: "http://localhost:8093",
+    ignoreHTTPSErrors: true,
+    viewport: { width: 360, height: 800 },
+  });
+  try {
+    await dismissQuickStartAutomatically(regular);
+    await login(regular, member);
+    await regular.goto("/settings");
+    await expect(
+      regular.getByText("Jamie Admin", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      regular
+        .getByTestId(`family-member-${member.uid}`)
+        .getByText("You", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      regular.getByRole("button", { name: "Edit daily budget", exact: true }),
+    ).toHaveCount(0);
+  } finally {
+    await regular.close();
   }
 });

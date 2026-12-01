@@ -1,3 +1,4 @@
+import BrandHeader from "./components/common/BrandHeader";
 import { useFocusEffect, useIsFocused } from "@react-navigation/native";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -188,16 +189,7 @@ export default function LoginScreen() {
           justifyContent: "center",
         }}
       >
-        <Text
-          style={{
-            fontSize: 24,
-            fontWeight: "700",
-            textAlign: "center",
-            marginBottom: 12,
-          }}
-        >
-          DailyBudget
-        </Text>
+        <BrandHeader />
 
         <Text
           style={{

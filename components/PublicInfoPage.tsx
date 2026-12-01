@@ -24,13 +24,13 @@ export default function PublicInfoPage({
     <AppScreen>
       <View style={styles.content}>
         <Link href="/login" style={styles.back}>
-          DailyBudget · Sign in
+          Family Budget · Sign in
         </Link>
         <Text accessibilityRole="header" style={styles.title}>
           {title}
         </Text>
         {dated && (
-          <Text style={styles.date}>Last updated: November 23, 2026</Text>
+          <Text style={styles.date}>Last updated: November 30, 2026</Text>
         )}
         <Text selectable style={styles.body}>
           {introduction}
@@ -48,7 +48,7 @@ export default function PublicInfoPage({
         {children}
         <View style={styles.contact}>
           <Text style={styles.body}>
-            Questions or requests? Contact DailyBudget:
+            Questions or requests? Contact Family Budget:
           </Text>
           <Link href="mailto:dailybudgethub@gmail.com" style={styles.email}>
             dailybudgethub@gmail.com

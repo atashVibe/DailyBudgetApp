@@ -108,7 +108,7 @@ export default function AccountSection({
         code.includes("user-not-found")
       ) {
         setMessage(
-          "Choose the same Google account you use for DailyBudget. Nothing was deleted.",
+          "Choose the same Google account you use for Family Budget. Nothing was deleted.",
         );
       } else if (code.includes("popup-blocked")) {
         setMessage(
@@ -187,7 +187,7 @@ export default function AccountSection({
             >
               <Text style={styles.modalTitle}>Delete your account?</Text>
               <Text style={styles.warning}>
-                This permanently deletes your DailyBudget account and cannot be
+                This permanently deletes your Family Budget account and cannot be
                 undone. Shared family receipts stay available to remaining
                 members. If you are the only family member, its receipt
                 originals are submitted for deletion; retained copies may take
@@ -230,7 +230,7 @@ export default function AccountSection({
                 <Text style={styles.signInNote}>
                   You will confirm with {providerNames[reauthenticationMethod]}.
                   {reauthenticationMethod === "google"
-                    ? " Choose the same account you use for DailyBudget."
+                    ? " Choose the same account you use for Family Budget."
                     : ""}
                 </Text>
               )}

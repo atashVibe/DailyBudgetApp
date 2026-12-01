@@ -181,7 +181,7 @@ export default function AuthActionScreen() {
     <AuthCard title={title}>
       <Head>
         <meta name="referrer" content="no-referrer" />
-        <title>{title} · DailyBudget</title>
+        <title>{title} · Family Budget</title>
       </Head>
       {state === "loading" ? (
         <LoadingSpinner message="Checking your email link…" />
@@ -262,7 +262,7 @@ export default function AuthActionScreen() {
             ? "Your password has been updated. Use the new password when you next sign in."
             : mode === "recoverEmail"
               ? "Your previous email address has been restored."
-              : "Your email address is verified. You can return to DailyBudget and continue."}
+              : "Your email address is verified. You can return to Family Budget and continue."}
         </Text>
       ) : null}
       {message ? (
@@ -272,7 +272,7 @@ export default function AuthActionScreen() {
       ) : null}
       {state !== "loading" ? (
         <PrimaryButton
-          title="Return to DailyBudget"
+          title="Return to Family Budget"
           variant={
             state === "ready" || state === "unavailable" ? "text" : "primary"
           }

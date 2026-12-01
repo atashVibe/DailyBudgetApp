@@ -136,7 +136,7 @@ test("cloud report sends GET only to Google, excludes unrelated budgets and neve
       data = {
         budgets: [
           {
-            displayName: "DailyBudget",
+            displayName: "Family Budget",
             budgetFilter: { projects: ["projects/420817333542"] },
             amount: { specifiedAmount: { units: "10", currencyCode: "USD" } },
           },
@@ -162,7 +162,7 @@ test("cloud report sends GET only to Google, excludes unrelated budgets and neve
   assert.equal(report.checks.database.details.location, "us-west2");
   assert.equal(report.checks.backupSchedules.status, "checked");
   assert.equal(report.checks.billingAlerts.details.length, 1);
-  assert.equal(report.checks.billingAlerts.details[0].name, "DailyBudget");
+  assert.equal(report.checks.billingAlerts.details[0].name, "Family Budget");
   assert.ok(!JSON.stringify(report).includes(secret));
   assert.ok(!JSON.stringify(report).includes("Unrelated"));
   assert.ok(!JSON.stringify(report).includes("environmentVariables"));
@@ -239,7 +239,7 @@ test("denied checks expose only known Google reason codes and service names", as
   assert.ok(!JSON.stringify(report).includes("activationUrl"));
 });
 
-test("consumer diagnostics compare the DailyBudget project without exposing other project IDs", async () => {
+test("consumer diagnostics compare the Family Budget project without exposing other project IDs", async () => {
   for (const [consumer, expected] of [
     ["projects/dailybudget-35c26", true],
     ["projects/420817333542", true],
