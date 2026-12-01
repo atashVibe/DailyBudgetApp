@@ -6,7 +6,9 @@
 - [x] Rename visible app content to Family Budget while preserving existing accounts, app identifiers and links.
 - [x] Add a four-step first-use guide with dismissal, account-scoped persistence and manual replay in Family settings.
 - [x] Show all active family members with Admin/You labels and initialize every budget area collapsed.
-- [ ] Finish final CI and publish the frontend; deploy reviewed Functions branding through the owner's Cloud Shell.
+- [x] Publish the branding/guide/member/collapse frontend (PR #27; Pages `46597949971`).
+- [ ] Complete the direct invitation signup static-startup follow-up and verify the live built route.
+- [ ] Deploy reviewed Functions branding through the owner's Cloud Shell.
 - [ ] Update any remaining Google/Firebase/store-hosted display labels and verify real phone/home-screen behavior. No SMTP reset or new Firebase project is needed.
 
 See [Family Budget branding and guide](FAMILY_BUDGET_BRANDING.md). The final PR records the current validation and publication state.

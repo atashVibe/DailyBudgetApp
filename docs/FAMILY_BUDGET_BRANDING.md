@@ -37,3 +37,9 @@ Firebase/Google-hosted labels are external settings, separate from the code: rev
 ## Validation
 
 Focused browser tests verify all four guide steps, cloud completion, reload persistence, manual reopening, active-member/admin badges for both roles, cross-family/removed-member exclusion, collapsed defaults and reopening areas. Existing browser regressions skip help through its actual Skip action and explicitly open collapsed categories before editing them. The final PR records full CI, browser engines, export and publication evidence. The existing financial, receipt, invitation, recurring and account-deletion checks remain required.
+
+## Static invitation-startup follow-up
+
+The first live release check found a recoverable React startup mismatch only when opening signup directly with invitation context. The static server exports generic signup HTML; query-dependent state and descriptions must therefore be applied after the initial matching client render. The existing invitation effect still selects Join and fills the code automatically. No extra sign-in/join step or authorization change is introduced.
+
+`tests/run-static-auth-ui.mjs` now exports the app with isolated demo configuration, serves the real static files, and checks login, signup and invitation signup/reload for browser errors. It runs after the existing browser suites. Dev SSR alone can hide this issue by rendering the request query itself. The final follow-up PR records production re-publication and live verification.
