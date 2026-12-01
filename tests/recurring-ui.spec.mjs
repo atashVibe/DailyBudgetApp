@@ -1,4 +1,8 @@
+import { dismissQuickStartAutomatically } from "./quick-start-test-helper.mjs";
 import { test, expect } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await dismissQuickStartAutomatically(page);
+});
 import { createRequire } from "node:module";
 const backend = createRequire(
   new URL("../functions/package.json", import.meta.url),
@@ -257,6 +261,9 @@ test("admins manage only expense categories and a mandatory recurrence flag keep
       exact: true,
     }),
   ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Toggle budget area Daily Life", exact: true })
+    .click();
   await page.getByRole("button", { name: /Add category to / }).click();
   await expect(
     page.getByRole("radio", { name: "Income", exact: true }),

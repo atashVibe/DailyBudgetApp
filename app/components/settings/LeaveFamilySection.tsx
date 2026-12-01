@@ -69,7 +69,7 @@ export default function LeaveFamilySection() {
       <View style={ui.card}>
         <Text style={ui.heading}>Family membership</Text>
         <Text style={ui.helper}>
-          Leave this family while keeping your DailyBudget account.
+          Leave this family while keeping your Family Budget account.
         </Text>
         <PrimaryButton
           variant="outline"

@@ -1,4 +1,8 @@
+import { dismissQuickStartAutomatically } from "./quick-start-test-helper.mjs";
 import { test, expect } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  await dismissQuickStartAutomatically(page);
+});
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 const backend = createRequire(
@@ -232,6 +236,9 @@ test("family admins require category receipts and entry-form attachments gate sa
     page.getByText("Budget overview", { exact: true }),
   ).toBeVisible();
   await page.goto("/settings");
+  await page
+    .getByRole("button", { name: "Toggle budget area Daily Life", exact: true })
+    .click();
   const requirement = page.getByRole("switch", {
     name: "Require receipt for Groceries",
     exact: true,
@@ -335,6 +342,9 @@ test("family admins require category receipts and entry-form attachments gate sa
   const settings = await page.context().newPage();
   await settings.goto("/settings");
   await settings
+    .getByRole("button", { name: "Toggle budget area Daily Life", exact: true })
+    .click();
+  await settings
     .getByRole("switch", { name: "Require receipt for Groceries", exact: true })
     .uncheck();
   await expect(
@@ -418,6 +428,9 @@ test("free families see Premium information while ordinary Premium-family member
     .getByRole("button", { name: "Family settings", exact: true })
     .click();
   await expect(page.getByText("Budget areas", { exact: true })).toBeVisible();
+  await page
+    .getByRole("button", { name: "Toggle budget area Daily Life", exact: true })
+    .click();
   await expect(
     page.getByRole("switch", {
       name: "Require receipt for Groceries",
@@ -501,7 +514,7 @@ test("long receipt filenames keep Remove inside a narrow form and dashboard Back
   });
   await page.goBack();
   await expect(
-    page.getByText("Sign out of DailyBudget?", { exact: true }),
+    page.getByText("Sign out of Family Budget?", { exact: true }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Stay signed in", exact: true })
@@ -527,7 +540,7 @@ test("long receipt filenames keep Remove inside a narrow form and dashboard Back
     page.getByText("Budget overview", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("Sign out of DailyBudget?", { exact: true }),
+    page.getByText("Sign out of Family Budget?", { exact: true }),
   ).toHaveCount(0);
   await page.goForward();
   await expect(page.getByText("Budget areas", { exact: true })).toBeVisible();
@@ -536,7 +549,7 @@ test("long receipt filenames keep Remove inside a narrow form and dashboard Back
     page.getByText("Budget overview", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("Sign out of DailyBudget?", { exact: true }),
+    page.getByText("Sign out of Family Budget?", { exact: true }),
   ).toHaveCount(0);
   await page.goBack();
   const signOutDialog = page.getByRole("dialog", {
@@ -681,6 +694,9 @@ test("reference dashboard has tall fields, editable category icons and restores 
   await page.getByRole("button", { name: "Show navigation menu" }).click();
   await page
     .getByRole("button", { name: "Family settings", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Toggle budget area Daily Life", exact: true })
     .click();
   await page
     .getByRole("button", { name: /Change icon for / })

@@ -332,7 +332,7 @@ export function createReceiptApi(
         await push(
           readme,
           strToU8(
-            "Originals are organized by transaction year. Verify SHA-256 hashes against manifest.json. Preserve this ZIP independently of DailyBudget. Original files remain readable without a subscription or application access.\n",
+            "Originals are organized by transaction year. Verify SHA-256 hashes against manifest.json. Preserve this ZIP independently of Family Budget. Original files remain readable without a subscription or application access.\n",
           ),
           true,
         );

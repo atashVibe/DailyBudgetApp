@@ -1,5 +1,11 @@
 # DailyBudget Project Log
 
+## Family Budget rename and welcome guide — November 30, 2026
+
+Active branch `codex/family-budget-branding` implements the owner's wallet icon, Family Budget display name, four-step first-use dashboard guide, all active family members with Admin labels, and collapsed budget areas. See [branding and guide behavior](FAMILY_BUDGET_BRANDING.md). App/backend identifiers and the existing public URL are preserved. The only new stored preference is optional `quickStartVersion` on the user's own profile plus a versioned local fallback; no financial/schema migration or new endpoint is needed.
+
+The frontend can publish against existing rules/API. The owner-authenticated Functions deployment is needed only to update invitation sender/subject and server-generated branding. Existing SMTP credentials are reused. Firebase/Google-hosted app labels and installed native icons are separate owner/device release steps; do not claim a web publication changed them. The final PR is the source of the reviewed commit, full validation and live publication evidence. The prior recurring upgrade is published in PR #25; owner confirmed its deployment and all indexes READY before Pages run `46280700386` published merge `52f5da9`.
+
 ## Active: categories and family recurring upgrade — November 29, 2026
 
 The owner approved family-wide recurring management, pending receipt-required occurrences and an administrator-controlled mandatory-recurring flag (no automatic Subscriptions migration). PR #25 is being expanded on `codex/recurring-expenses`, including published main/PR #26 iPhone invitation polish. Earlier instructions to deploy `18cbebf` are superseded; use only the new exact reviewed hash supplied after regression checks and CI.

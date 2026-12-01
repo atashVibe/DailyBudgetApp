@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Family Budget",
+  "short_name": "Family Budget",
+  "description": "Track spending and manage your family budget together.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#0C8573",
+  "background_color": "#F6F7F9",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
+import { useFocusEffect } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Alert, Platform, Pressable, View } from "react-native";
 import Text from "../common/AppText";
@@ -22,7 +23,7 @@ type Props = {
   renderCategories: () => React.ReactNode;
 };
 export default function BudgetAreasSection(p: Props) {
-  const [collapsed, setCollapsed] = useState(false),
+  const [collapsed, setCollapsed] = useState(true),
     [action, setAction] = useState<{
       mode: "add" | "rename" | "manage";
       area?: BudgetArea;
@@ -30,6 +31,11 @@ export default function BudgetAreasSection(p: Props) {
     [draft, setDraft] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  useFocusEffect(
+    useCallback(() => {
+      setCollapsed(true);
+    }, []),
+  );
   const close = () => {
     if (!busy) {
       setAction(null);
@@ -92,6 +98,7 @@ export default function BudgetAreasSection(p: Props) {
                 accessibilityRole="button"
                 accessibilityLabel={`Toggle budget area ${area.name}`}
                 accessibilityState={{ expanded }}
+                aria-expanded={expanded}
                 style={[s.row, { flex: 1, minWidth: 0, minHeight: 48, gap: 8 }]}
                 onPress={() => {
                   if (area.id === p.selectedAreaId) setCollapsed(!collapsed);

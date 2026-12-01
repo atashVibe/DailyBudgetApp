@@ -4,7 +4,7 @@ export default function SupportScreen() {
   return (
     <PublicInfoPage
       title="Support & Contact"
-      introduction="For DailyBudget help, privacy requests, or beta feedback, email dailybudgethub@gmail.com. You do not need to sign in to contact us."
+      introduction="For Family Budget help, privacy requests, or beta feedback, email dailybudgethub@gmail.com. You do not need to sign in to contact us."
       sections={[
         {
           title: "Tell us what happened",

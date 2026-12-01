@@ -41,7 +41,7 @@ test("code validation cannot add another URL or header; family names cannot chan
     "12345678",
     Date.now(),
   );
-  assert.equal(message.subject, "You're invited to DailyBudget");
+  assert.equal(message.subject, "You're invited to Family Budget");
   assert.ok(!message.text.includes("\r"));
 });
 test("missing mail configuration does not create an invitation or send anything", async () => {

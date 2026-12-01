@@ -1,5 +1,16 @@
 # DailyBudget Roadmap
 
+## Family Budget identity and welcome — November 30, 2026
+
+- [x] Prepare the provided wallet artwork for native, web, splash and home-screen icons, with one replaceable source.
+- [x] Rename visible app content to Family Budget while preserving existing accounts, app identifiers and links.
+- [x] Add a four-step first-use guide with dismissal, account-scoped persistence and manual replay in Family settings.
+- [x] Show all active family members with Admin/You labels and initialize every budget area collapsed.
+- [ ] Finish final CI and publish the frontend; deploy reviewed Functions branding through the owner's Cloud Shell.
+- [ ] Update any remaining Google/Firebase/store-hosted display labels and verify real phone/home-screen behavior. No SMTP reset or new Firebase project is needed.
+
+See [Family Budget branding and guide](FAMILY_BUDGET_BRANDING.md). The final PR records the current validation and publication state.
+
 ## Active: family plans and visual polish — November 23, 2026
 
 The owner supplied configurable three-tier family prices/quotas, one-month Premium trial and 15% annual proposals, and chose direct Google Play/Apple billing. Trusted verification/quota/downgrade support is deployed with purchasing disabled, and the matching web UI is published. Actual store setup, native/device purchases and payment activation remain open. See `docs/SUBSCRIPTIONS_ADMIN.md`. The visual-only brief is merged and published, preserving existing services/accounting/deletion guards; see `docs/UI_POLISH.md` for files, exceptions and previews. No paid checkout or real invitation email delivery is claimed.

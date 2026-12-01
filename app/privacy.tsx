@@ -5,7 +5,7 @@ export default function PrivacyScreen() {
     <PublicInfoPage
       title="Privacy policy"
       dated
-      introduction="DailyBudget helps you track spending and manage a shared family budget. This policy explains the information used by the app and how to contact us about it."
+      introduction="Family Budget helps you track spending and manage a shared family budget. This policy explains the information used by the app and how to contact us about it."
       sections={[
         {
           title: "Information you provide",
@@ -41,7 +41,7 @@ export default function PrivacyScreen() {
         },
         {
           title: "Store subscription information",
-          body: "Store purchasing is being prepared and is not enabled until configuration and testing are complete. When available, Google Play or Apple handles payment information and renewal consent. DailyBudget uses store product and transaction references, subscription dates/status and a family billing association to verify shared access and investigate purchase issues. We do not receive full payment-card details. Contact support about billing records when requesting account deletion; deleting the app account does not cancel a store subscription.",
+          body: "Store purchasing is being prepared and is not enabled until configuration and testing are complete. When available, Google Play or Apple handles payment information and renewal consent. Family Budget uses store product and transaction references, subscription dates/status and a family billing association to verify shared access and investigate purchase issues. We do not receive full payment-card details. Contact support about billing records when requesting account deletion; deleting the app account does not cancel a store subscription.",
         },
         {
           title: "Your requests",
