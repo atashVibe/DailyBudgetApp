@@ -462,10 +462,36 @@ test("new-family creation is atomic and a failed signup cannot delete an existin
       .getByRole("button", { name: "Create account", exact: true })
       .click();
     await expect(
+      fresh.getByText("Set up your family", { exact: true }),
+    ).toBeVisible();
+    await fresh.getByRole("button", { name: "Continue", exact: true }).click();
+    await fresh
+      .getByRole("textbox", { name: "Daily family budget", exact: true })
+      .fill("42.50");
+    await fresh.getByRole("button", { name: "Continue", exact: true }).click();
+    await fresh.getByRole("button", { name: "Continue", exact: true }).click();
+    await fresh
+      .getByRole("button", { name: "Save setup", exact: true })
+      .click();
+    await expect(
       fresh.getByText("Budget overview", { exact: true }),
     ).toBeVisible({ timeout: 30000 });
     const user = await auth.getUserByEmail(recipient);
     const profile = (await db.doc(`users/${user.uid}`).get()).data();
+    const family = (
+      await db.doc(`families/${profile.activeFamilyId}`).get()
+    ).data();
+    expect(family.dailyBudget).toBe(42.5);
+    expect(family.setup.incomeSources).toEqual([]);
+    expect(family.setup.useBusiness).toBe(false);
+    expect(
+      (
+        await db
+          .collection("budgetAreas")
+          .where("familyId", "==", profile.activeFamilyId)
+          .get()
+      ).docs.map((area) => area.data().name),
+    ).toEqual(["Daily Life"]);
     expect(
       (await db.doc(`families/${profile.activeFamilyId}`).get()).data()
         .createdBy,
@@ -506,6 +532,10 @@ test("a signed-in account without a profile can create its initial family atomic
     .getByRole("button", { name: "Create family", exact: true })
     .click();
   await expect(
+    page.getByText("Set up your family", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Set up later", exact: true }).click();
+  await expect(
     page.getByText("Budget overview", { exact: true }),
   ).toBeVisible();
   const profile = (await db.doc(`users/${account.uid}`).get()).data();
@@ -520,6 +550,292 @@ test("a signed-in account without a profile can create its initial family atomic
         .get()
     ).size,
   ).toBe(1);
+  const areas = await db
+    .collection("budgetAreas")
+    .where("familyId", "==", profile.activeFamilyId)
+    .get();
+  expect(areas.docs.map((area) => area.data().name)).toEqual(["Daily Life"]);
+  expect(
+    (
+      await db
+        .collection("categories")
+        .where("familyId", "==", profile.activeFamilyId)
+        .get()
+    ).size,
+  ).toBe(8);
+});
+
+test("new admins save a monthly income plan, daily budget and named business without transactions or duplicate categories", async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(180000);
+  const account = await seed("guided-admin", false);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page, account, undefined, "Family setup");
+  await page.getByText("Start family", { exact: true }).click();
+  await page.getByPlaceholder("Example: Smith Family").fill("Guided family");
+  await page
+    .getByRole("button", { name: "Create family", exact: true })
+    .click();
+  await expect(
+    page.getByText("Set up your family", { exact: true }),
+  ).toBeVisible();
+  const familyId = (await db.doc(`users/${account.uid}`).get()).data()
+    .activeFamilyId;
+  await page.reload();
+  await expect(
+    page.getByText("Plan your income", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("switch", { name: "Add expected monthly income", exact: true })
+    .check();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("each income source");
+  await page
+    .getByRole("textbox", { name: "Income source 1 name", exact: true })
+    .fill("Salary");
+  await page
+    .getByRole("textbox", {
+      name: "Income source 1 monthly amount",
+      exact: true,
+    })
+    .fill("4200.25");
+  await page
+    .getByRole("button", { name: "Add income source", exact: true })
+    .click();
+  await page
+    .getByRole("textbox", { name: "Income source 2 name", exact: true })
+    .fill("Freelance");
+  await page
+    .getByRole("textbox", {
+      name: "Income source 2 monthly amount",
+      exact: true,
+    })
+    .fill("800.50");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  const daily = page.getByRole("textbox", {
+    name: "Daily family budget",
+    exact: true,
+  });
+  await daily.fill("0");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("greater than zero");
+  await daily.fill("65.75");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page
+    .getByRole("switch", { name: "Use for a business too", exact: true })
+    .check();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("name of your business");
+  await page
+    .getByRole("textbox", { name: "Business name", exact: true })
+    .fill("Mia Studio");
+  await expect(
+    page.getByText(/Admins can add, rename, archive and choose icons/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByTestId("family-setup-review")).toContainText(
+    "$5000.75",
+  );
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Business name", exact: true }),
+  ).toHaveValue("Mia Studio");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.screenshot({
+    path: test.info().outputPath("admin-setup-review-360.png"),
+    fullPage: true,
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Save setup", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "answers are still here",
+    { timeout: 45000 },
+  );
+  expect(
+    (await db.doc(`families/${familyId}`).get()).data().setup.version,
+  ).toBe(0);
+  expect(
+    (await db.collection("budgetAreas").where("familyId", "==", familyId).get())
+      .size,
+  ).toBe(0);
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Save setup", exact: true }).click();
+  await expect(
+    page.getByText("Budget overview", { exact: true }),
+  ).toBeVisible();
+  let family = (await db.doc(`families/${familyId}`).get()).data();
+  expect(family.dailyBudget).toBe(65.75);
+  expect(family.setup.incomeSources).toEqual([
+    { name: "Salary", monthlyAmount: 4200.25 },
+    { name: "Freelance", monthlyAmount: 800.5 },
+  ]);
+  const areaId = family.setup.businessAreaId;
+  const areas = await db
+    .collection("budgetAreas")
+    .where("familyId", "==", familyId)
+    .get();
+  expect(areas.docs.map((area) => area.data().name).sort()).toEqual([
+    "Daily Life",
+    "Mia Studio",
+  ]);
+  const categories = await db
+    .collection("categories")
+    .where("familyId", "==", familyId)
+    .get();
+  expect(categories.size).toBe(15);
+  expect(
+    categories.docs
+      .filter((category) => category.data().budgetAreaId === areaId)
+      .map((category) => category.data().name)
+      .sort(),
+  ).toEqual([
+    "Advertising",
+    "Assets",
+    "Commissions",
+    "Other Expense",
+    "Subscriptions",
+    "Supplies",
+    "Travel",
+  ]);
+  expect(
+    (await db.collection("entries").where("familyId", "==", familyId).get())
+      .size,
+  ).toBe(0);
+  const supplies = categories.docs.find(
+    (category) => category.data().name === "Supplies",
+  );
+  await supplies.ref.update({ name: "Custom Supplies" });
+  await db.doc(`budgetAreas/${areaId}`).update({ isArchived: true });
+  await page.goto("/settings");
+  await page
+    .getByRole("button", { name: "Family setup and income plan", exact: true })
+    .click();
+  await expect(
+    page.getByRole("textbox", { name: "Income source 1 name", exact: true }),
+  ).toHaveValue("Salary");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Daily family budget", exact: true }),
+  ).toHaveValue("65.75");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Business name", exact: true }),
+  ).toHaveValue("Mia Studio");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Save setup", exact: true }).click();
+  await expect(
+    page.getByText("Budget overview", { exact: true }),
+  ).toBeVisible();
+  family = (await db.doc(`families/${familyId}`).get()).data();
+  expect(family.setup.businessAreaId).toBe(areaId);
+  expect(
+    (await db.collection("budgetAreas").where("familyId", "==", familyId).get())
+      .size,
+  ).toBe(2);
+  expect(
+    (await db.collection("categories").where("familyId", "==", familyId).get())
+      .size,
+  ).toBe(15);
+  expect((await supplies.ref.get()).data().name).toBe("Custom Supplies");
+  expect((await db.doc(`budgetAreas/${areaId}`).get()).data().isArchived).toBe(
+    true,
+  );
+  await page.reload();
+  await expect(
+    page.getByText("Budget overview", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Set up your family", { exact: true }),
+  ).toHaveCount(0);
+});
+
+test("members can use searchable Help but cannot open admin setup or change family answers", async ({
+  page,
+}) => {
+  const owner = await seed("help-owner");
+  const member = await seed("help-member", false);
+  await db.doc(`families/${owner.familyId}`).update({ setup: { version: 0 } });
+  await db.doc(`users/${member.uid}`).set({
+    activeFamilyId: owner.familyId,
+    role: "member",
+    email: member.email,
+  });
+  await db.doc(`familyMembers/${owner.familyId}_${member.uid}`).set({
+    familyId: owner.familyId,
+    userId: member.uid,
+    role: "member",
+    status: "active",
+    email: member.email,
+  });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await login(page, member);
+  await page.goto("/admin-setup");
+  await expect(
+    page.getByText("Budget overview", { exact: true }),
+  ).toBeVisible();
+  await page.goto("/settings");
+  await expect(
+    page.getByText("Family settings", { exact: true }).last(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: "Family setup and income plan",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Help", exact: true }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Search help", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", {
+      name: "Understand your allowance and status",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByText(
+      /Income and cashback leave the allowance, status and spending bar unchanged/,
+    ),
+  ).toBeVisible();
+  await page
+    .getByRole("textbox", { name: "Search help", exact: true })
+    .fill("monthly income");
+  await expect(
+    page.getByText(/It creates no income transactions/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: "Set up recurring expenses",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("textbox", { name: "Search help", exact: true })
+    .fill("zzzz-no-topic");
+  await expect(page.getByText(/No matching topics/)).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: test.info().outputPath("help-search-360.png"),
+    fullPage: true,
+  });
+  expect(
+    (await db.doc(`families/${owner.familyId}`).get()).data().dailyBudget,
+  ).toBe(30);
+  expect(
+    (await db.doc(`families/${owner.familyId}`).get()).data().setup.version,
+  ).toBe(0);
 });
 
 test("360px settings save and cancel the budget, preserve RTL names and validate nested category sheets", async ({
@@ -934,6 +1250,10 @@ test("branded verification requires confirmation, preserves joining and lets a m
   await page
     .getByRole("button", { name: "Create family", exact: true })
     .click();
+  await expect(
+    page.getByText("Set up your family", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Set up later", exact: true }).click();
   await expect(
     page.getByText("Budget overview", { exact: true }),
   ).toBeVisible();

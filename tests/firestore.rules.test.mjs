@@ -216,6 +216,14 @@ test("members can add entries but cannot perform administrator actions", async (
     updateDoc(doc(member, "families", "family-a"), { dailyBudget: 999 }),
   );
   await assertFails(
+    updateDoc(doc(member, "families", "family-a"), {
+      setup: {
+        version: 1,
+        incomeSources: [{ name: "Forged", monthlyAmount: 1 }],
+      },
+    }),
+  );
+  await assertFails(
     updateDoc(doc(member, "budgetAreas", "area-a"), { name: "Changed" }),
   );
   await assertFails(
@@ -236,6 +244,19 @@ test("administrators can manage their family but not another family", async () =
 
   await assertSucceeds(
     updateDoc(doc(admin, "families", "family-a"), { dailyBudget: 35 }),
+  );
+  await assertSucceeds(
+    updateDoc(doc(admin, "families", "family-a"), {
+      setup: {
+        version: 1,
+        incomeSources: [{ name: "Salary", monthlyAmount: 4200 }],
+      },
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(admin, "families", "family-b"), {
+      setup: { version: 1, incomeSources: [] },
+    }),
   );
   await assertSucceeds(
     updateDoc(doc(admin, "budgetAreas", "area-a"), { name: "Essentials" }),

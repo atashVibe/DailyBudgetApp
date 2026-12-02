@@ -10,7 +10,6 @@ import { useRef, useState } from "react";
 import Text from "./components/common/AppText";
 import { joinFamilyWithCode } from "../services/families";
 import { auth, db } from "../services/auth";
-import { seedFinanceData } from "../services/seedFinanceData";
 import AppTextInput from "./components/common/AppTextInput";
 import PrimaryButton from "./components/common/PrimaryButton";
 
@@ -51,15 +50,23 @@ export default function FamilySetupScreen() {
       batch.set(familyRef, {
         name: familyName.trim(),
         dailyBudget: 30,
+        setup: {
+          version: 0,
+          dailyAreaId: doc(collection(db, "budgetAreas")).id,
+        },
         status: "active",
         createdBy: user.uid,
         createdAt: serverTimestamp(),
       });
-      batch.set(doc(db, "users", user.uid), {
-        activeFamilyId: familyRef.id,
-        role: "admin",
-        email: user.email?.toLowerCase() || "",
-      });
+      batch.set(
+        doc(db, "users", user.uid),
+        {
+          activeFamilyId: familyRef.id,
+          role: "admin",
+          email: user.email?.toLowerCase() || "",
+        },
+        { merge: true },
+      );
       batch.set(doc(db, "familyMembers", `${familyRef.id}_${user.uid}`), {
         familyId: familyRef.id,
         userId: user.uid,
@@ -72,18 +79,13 @@ export default function FamilySetupScreen() {
         joinedAt: serverTimestamp(),
       });
       await batch.commit();
-      await seedFinanceData(familyRef.id, user.uid);
 
       setMessage("Family created successfully!");
 
-      router.replace("/(drawer)/dashboard");
-    } catch (error: any) {
-      console.log("CREATE FAMILY ERROR:", error);
-      console.log("ERROR CODE:", error?.code);
-      console.log("ERROR MESSAGE:", error?.message);
-
+      router.replace("/admin-setup");
+    } catch {
       setMessage(
-        `Failed to create family: ${error?.message || "Unknown error"}`,
+        "We couldn't create your family. Check your connection and try again.",
       );
     } finally {
       submitting.current = false;

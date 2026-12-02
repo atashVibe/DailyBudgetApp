@@ -1,5 +1,11 @@
 # DailyBudget Next-Session Prompt
 
+## Family admin setup and Help — December 1, 2026
+
+`codex/admin-setup-help` adds four-step setup for new family creators: optional named expected monthly income sources (the owner's confirmed choice), daily budget, optional named business with starter categories, and review. Existing families are not auto-prompted. Admins reopen it in Family settings → Family setup and income plan; menu/settings Help provides searchable instructions. Read [setup behavior and compatibility](FAMILY_SETUP_HELP.md). The final PR records validation and publication evidence. No Firebase rules/Functions/index deployment or data migration is needed; no production accounts or financial entries are created by tests.
+
+This follows published PR #29 (`fadad1c`): recent entry metadata now shows budget area · date, including archived areas. CI `46788517616` and Pages `46789963421` passed. Milestone 2's existing tag must not move.
+
 ## Family Budget published; static invitation startup follow-up — November 30, 2026
 
 PR #27 merged as `0f3760c`; CI `46596697489` and Pages `46597949971` passed. Family Budget branding, wallet icons, four-step help, all-member/Admin labels and collapsed areas are published. Served bundle `entry-106c76501b2f5b39f3ce09ca2956908f.js` and all public install icons were verified.
