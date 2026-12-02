@@ -67,7 +67,6 @@ export default function BudgetSummaryCard({
       ) + 1
     : now.getDate();
   const periodDays = yearly ? yearDays : monthDays;
-  const daysLeft = periodDays - elapsed + 1;
   const budget = (Math.round(dailyBudget * 100) * periodDays) / 100;
   const yearlyBudget = (Math.round(dailyBudget * 100) * yearDays) / 100;
   const spending = yearly ? spentThisYear : spentThisMonth;
@@ -141,9 +140,8 @@ export default function BudgetSummaryCard({
           Monthly allowance is earned through today; Remaining is that allowance
           minus expenses and refunds. The yearly amount uses the full year. The
           bar compares spending with the whole month or year budget; Today marks
-          the elapsed days. The pace badge is a daily comparison. The daily
-          guide divides the existing remaining amount by days left, including
-          today. Income and cashback do not affect these figures.
+          the elapsed days. The pace badge is a daily comparison. Income and
+          cashback do not affect these figures.
         </Text>
       )}
       <View
@@ -152,6 +150,7 @@ export default function BudgetSummaryCard({
           alignItems: "baseline",
           gap: 6,
           flexWrap: "wrap",
+          marginBottom: tokens.spacing.lg,
         }}
       >
         <Text
@@ -168,12 +167,6 @@ export default function BudgetSummaryCard({
         </Text>
         <Text style={{ fontSize: 15, color: tokens.muted }}>left</Text>
       </View>
-      <Text style={[ui.detail, { marginTop: 4, marginBottom: 20 }]}>
-        {daysLeft} day{daysLeft === 1 ? "" : "s"} left, about{" "}
-        <Text style={{ color: tokens.tealText, fontWeight: "600" }}>
-          {money(remaining / daysLeft)} a day
-        </Text>
-      </Text>
       <View style={{ position: "relative" }}>
         <Progress
           value={fill}
