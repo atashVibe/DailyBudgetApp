@@ -9,6 +9,7 @@ import {
 import ReceiptPanel from "../../components/ReceiptPanel";
 import AppScreen from "./common/AppScreen";
 import { getAllCategoriesForFamily } from "../../services/categories";
+import { getBudgetAreas } from "../../services/budgetAreas";
 import { deleteEntry } from "../../services/entries";
 import PrimaryButton from "./common/PrimaryButton";
 import {
@@ -50,10 +51,38 @@ export default function RecentEntriesList({
   const [openEntry, setOpenEntry] = useState<string | null>(null);
   const [iconMap, setIconMap] = useState<Record<string, string>>({});
   const [categoryMap, setCategoryMap] = useState<Record<string, string>>({});
+  const [budgetAreas, setBudgetAreas] = useState<{
+    familyId: string;
+    names: Record<string, string>;
+  }>({ familyId: "", names: {} });
   const [visibleCount, setVisibleCount] = useState(3);
   const [receiptTransactionId, setReceiptTransactionId] = useState<
     string | null
   >(null);
+
+  useEffect(() => {
+    if (!familyId) return;
+    let active = true;
+
+    void getBudgetAreas(familyId, true)
+      .then((areas) => {
+        if (active) {
+          setBudgetAreas({
+            familyId,
+            names: Object.fromEntries(
+              areas.map((area) => [area.id, area.name]),
+            ),
+          });
+        }
+      })
+      .catch(() => {
+        if (active) setBudgetAreas({ familyId, names: {} });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [familyId, refreshSignal]);
 
   useEffect(() => {
     if (!familyId) return;
@@ -222,6 +251,11 @@ export default function RecentEntriesList({
               categoryMap[entry.categoryId ?? ""] ||
               entry.category ||
               transactionLabel(entry.type);
+            const budgetArea = entry.budgetAreaId
+              ? (budgetAreas.familyId === familyId &&
+                  budgetAreas.names[entry.budgetAreaId]) ||
+                "Unavailable area"
+              : "Unassigned";
             const date = entry.date
               ? new Date(`${entry.date.split("T")[0]}T12:00:00`)
               : null;
@@ -299,9 +333,34 @@ export default function RecentEntriesList({
                     >
                       {category}
                     </Text>
-                    <Text style={{ fontSize: 12, color: tokens.muted }}>
-                      {dateLabel}
-                    </Text>
+                    <View
+                      testID={`entry-metadata-${entry.id}`}
+                      accessibilityLabel={`${budgetArea} · ${dateLabel}`}
+                      style={{ flexDirection: "row", alignItems: "center" }}
+                    >
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          fontSize: 12,
+                          color: tokens.muted,
+                          flexShrink: 1,
+                          minWidth: 0,
+                          writingDirection: "auto",
+                          textAlign: "auto",
+                        }}
+                      >
+                        {budgetArea}
+                      </Text>
+                      <Text
+                        style={{
+                          fontSize: 12,
+                          color: tokens.muted,
+                          flexShrink: 0,
+                        }}
+                      >
+                        {` · ${dateLabel}`}
+                      </Text>
+                    </View>
                   </View>
                   <Text
                     style={{

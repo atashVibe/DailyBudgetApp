@@ -22,11 +22,12 @@ export type BudgetArea = {
 
 export const getBudgetAreas = async (
   familyId: string,
+  includeArchived = false,
 ): Promise<BudgetArea[]> => {
   const q = query(
     collection(db, "budgetAreas"),
     where("familyId", "==", familyId),
-    where("isArchived", "==", false),
+    ...(includeArchived ? [] : [where("isArchived", "==", false)]),
   );
 
   const snapshot = await getDocs(q);
