@@ -712,6 +712,7 @@ test("new admins save a monthly income plan, daily budget and named business wit
     (category) => category.data().name === "Supplies",
   );
   await supplies.ref.update({ name: "Custom Supplies" });
+  await db.doc(`budgetAreas/${areaId}`).update({ isArchived: true });
   await page.goto("/settings");
   await page
     .getByRole("button", { name: "Family setup and income plan", exact: true })
@@ -743,6 +744,9 @@ test("new admins save a monthly income plan, daily budget and named business wit
       .size,
   ).toBe(15);
   expect((await supplies.ref.get()).data().name).toBe("Custom Supplies");
+  expect((await db.doc(`budgetAreas/${areaId}`).get()).data().isArchived).toBe(
+    true,
+  );
   await page.reload();
   await expect(
     page.getByText("Budget overview", { exact: true }),

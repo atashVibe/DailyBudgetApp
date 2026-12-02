@@ -83,8 +83,7 @@ export async function saveFamilySetup(familyId: string, plan: FamilySetupPlan) {
       seedFinanceData(familyId, userId, dailyRef, tx);
 
     if (businessName) {
-      if (area?.exists())
-        tx.update(areaRef, { name: businessName, isArchived: false });
+      if (area?.exists()) tx.update(areaRef, { name: businessName });
       else {
         tx.set(areaRef, {
           name: businessName,

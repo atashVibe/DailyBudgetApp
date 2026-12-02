@@ -13,7 +13,7 @@ Only active admins of their current family can save. Membership/profile/family a
 
 New families have a `setup.version: 0` marker and a reserved `dailyAreaId`. Saving setup creates Daily Life and its eight categories alongside the optional business area, income plan and budget in one transaction. **Set up later** creates the daily defaults and marks setup deferred in one transaction, so the dashboard remains usable. The existing four-step quick guide remains available from settings; completing admin setup marks that guide seen to avoid showing two guides in succession.
 
-`setup.dailyAreaSeeded` and the saved `businessAreaId` prevent duplicates on retry, reload, or reopening. Reusing a business does not reset customized categories. Turning business use off retains the area's entries/categories and explains how to archive it. A failed save keeps form answers available for retry; no local-only success is reported.
+`setup.dailyAreaSeeded` and the saved `businessAreaId` prevent duplicates on retry, reload, or reopening. Reusing a business does not reset customized categories or reactivate an archived area. Turning business use off retains the area's entries/categories and explains how to archive it. A failed save keeps form answers available for retry; no local-only success is reported.
 
 **Help** is available in the menu and Family settings. Searchable, collapsed topics cover setup/income, allowance/status, entries, areas/categories, receipts, recurring expenses, invitations, leaving/deletion, Premium/storage and sign-in/connection recovery. It uses shared controls, typography, green tokens and accessible expand/collapse states. Support links to dailybudgethub@gmail.com.
 
