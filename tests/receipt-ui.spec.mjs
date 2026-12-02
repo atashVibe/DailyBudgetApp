@@ -1044,9 +1044,7 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     const overview = page.getByTestId("budget-overview-card");
     await expect(overview.getByText("$190.00", { exact: true })).toBeVisible();
-    await expect(
-      overview.getByText("$11.88 a day", { exact: true }),
-    ).toBeVisible();
+    await expect(overview.getByText(/left, about| a day$/)).toHaveCount(0);
     await expect(
       overview.getByText("$260.00 spent (29%)", { exact: true }),
     ).toBeVisible();
