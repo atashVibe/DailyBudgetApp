@@ -999,6 +999,12 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
       isDefault: true,
       isArchived: false,
     });
+    batch.set(db.doc(`budgetAreas/${uid}-archived-area`), {
+      familyId,
+      name: "Personal",
+      isDefault: false,
+      isArchived: true,
+    });
     for (const [index, type, amount, date] of [
       [1, "expense", 300, "2026-11-15"],
       [2, "income", 100, "2026-11-14"],
@@ -1019,7 +1025,8 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
         amount,
         type,
         categoryId: `${uid}-${type}`,
-        budgetAreaId: `${uid}-area`,
+        budgetAreaId:
+          type === "refund" ? `${uid}-archived-area` : `${uid}-area`,
         date,
         note: "Preserved note",
         createdAt: Timestamp.fromMillis(Date.now() + index),
@@ -1086,8 +1093,15 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
     await expect(page.getByText("-$300.00", { exact: true })).toBeVisible();
     for (const amount of ["+$100.00", "+$40.00", "+$10.00"])
       await expect(page.getByText(amount, { exact: true })).toBeVisible();
-    await expect(page.getByText("Today", { exact: true }).last()).toBeVisible();
-    await expect(page.getByText("Yesterday", { exact: true })).toBeVisible();
+    await expect(page.getByTestId(`entry-metadata-${uid}-expense`)).toHaveText(
+      "مصروف المنزل · Today",
+    );
+    await expect(page.getByTestId(`entry-metadata-${uid}-income`)).toHaveText(
+      "مصروف المنزل · Yesterday",
+    );
+    await expect(page.getByTestId(`entry-metadata-${uid}-refund`)).toHaveText(
+      "Personal · Nov 11",
+    );
     await page.getByRole("button", { name: "Add entry", exact: true }).click();
     await expect(page.getByRole("alert")).toContainText("greater than zero");
     await page.getByPlaceholder("0.00").fill("0");
