@@ -666,7 +666,19 @@ export default function SettingsScreen({
           onUpdateBudget={handleUpdateBudget}
           onSaved={() => setToast("Budget updated")}
         />
+        {isAdmin && (
+          <PrimaryButton
+            title="Family setup and income plan"
+            variant="outline"
+            onPress={() => router.push("/admin-setup")}
+          />
+        )}
         {profile}
+        <PrimaryButton
+          title="Help"
+          variant="outline"
+          onPress={() => router.push("/(drawer)/help")}
+        />
         <PrimaryButton
           title="How Family Budget works"
           variant="outline"

@@ -305,6 +305,15 @@ function DrawerNavigation() {
       />
 
       <Drawer.Screen
+        name="help"
+        options={{
+          title: "Help",
+          drawerIcon: ({ color, size }) => (
+            <Ionicons name="help-circle-outline" color={color} size={size} />
+          ),
+        }}
+      />
+      <Drawer.Screen
         name="join-family"
         options={{
           drawerLabel: "Switch family",

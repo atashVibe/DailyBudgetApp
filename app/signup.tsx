@@ -16,7 +16,6 @@ import Text from "./components/common/AppText";
 import { auth, db } from "../services/auth";
 import PolicyLinks from "../components/PolicyLinks";
 import { validInvitationCode } from "../services/invitations";
-import { seedFinanceData } from "../services/seedFinanceData";
 import AuthCard from "./components/common/AuthCard";
 import FormLabel from "./components/common/FormLabel";
 import AppTextInput from "./components/common/AppTextInput";
@@ -230,6 +229,10 @@ export default function SignupScreen() {
         batch.set(pendingFamily.ref, {
           name: pendingFamily.name,
           dailyBudget: 30,
+          setup: {
+            version: 0,
+            dailyAreaId: doc(collection(db, "budgetAreas")).id,
+          },
           status: "active",
           createdBy: user.uid,
           createdAt: serverTimestamp(),
@@ -259,10 +262,6 @@ export default function SignupScreen() {
 
       await batch.commit();
       setupFinished = true;
-
-      if (mode === "start") {
-        await seedFinanceData(finalFamilyId, user.uid);
-      }
 
       setMessage(`Account created successfully!`);
 

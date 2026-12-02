@@ -162,6 +162,16 @@ export default function DashboardScreen() {
             return;
           }
 
+          if (
+            memberSnap.data()?.role === "admin" &&
+            memberSnap.data()?.status === "active" &&
+            familySnap.data().setup?.version === 0 &&
+            !familySnap.data().setup?.deferred
+          ) {
+            router.replace("/admin-setup");
+            return;
+          }
+
           if (!active) return;
           const email = user.email?.trim() ?? "";
           const hasApplePrivateEmail = email

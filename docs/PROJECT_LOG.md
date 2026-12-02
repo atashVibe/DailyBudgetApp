@@ -1,5 +1,9 @@
 # DailyBudget Project Log
 
+## Family admin setup and Help — December 1, 2026
+
+Added four-step new-family admin setup and searchable menu/settings Help. The owner chose expected monthly income: named sources and amounts are saved as a shared family plan without creating transactions or changing accounting. Admins confirm their daily budget and optionally create a named business area with the existing seven starter categories; settings can reopen the answers. Existing families are not auto-prompted. Setup/deferral seed Daily Life transactionally and repeated saves preserve area IDs and customized categories. See [behavior and compatibility](FAMILY_SETUP_HELP.md); final PR records exact-head CI and publication evidence. No Firebase backend deployment, schema migration, production data edits or M2 tag change is required.
+
 ## Family Budget published; static invitation startup follow-up — November 30, 2026
 
 PR #27 merged as `0f3760c`; CI `46596697489` and Pages `46597949971` passed. Family Budget branding, wallet icons, four-step help, all-member/Admin labels and collapsed areas are published. Served bundle `entry-106c76501b2f5b39f3ce09ca2956908f.js` and all public install icons were verified.
