@@ -105,15 +105,22 @@ function fixture({ role = "admin", setup, areas = [], categories = [] } = {}) {
     where: (field, op, value) => ({ field, op, value }),
     query: (base, ...filters) => ({ ...base, filters }),
     getDoc: async (item) => snapshot(item),
-    getDocs: async (q) => ({
-      docs: [...records]
+    afterAreaQuery: null,
+    getDocs: async (q) => {
+      const docs = [...records]
         .filter(
           ([path, data]) =>
             path.startsWith(`${q.path}/`) &&
             q.filters.every(({ field, value }) => data[field] === value),
         )
-        .map(([path]) => snapshot(ref(path))),
-    }),
+        .map(([path]) => snapshot(ref(path)));
+      if (store.afterAreaQuery) {
+        const afterQuery = store.afterAreaQuery;
+        store.afterAreaQuery = null;
+        afterQuery();
+      }
+      return { docs };
+    },
     serverTimestamp: () => "server-timestamp",
     updateDoc: async (item, value) => {
       store.writes++;
@@ -130,9 +137,19 @@ function fixture({ role = "admin", setup, areas = [], categories = [] } = {}) {
               false,
               "Firestore transactions must finish reads before writes",
             );
+            // Existing rules authorize reads using resource.data.familyId, so
+            // a direct get of an absent budget-area document is denied.
+            if (item.path.startsWith("budgetAreas/") && !records.has(item.path))
+              throw new Error("permission-denied: missing budget area");
             return snapshot(item);
           },
           set: (item, value) => {
+            if (
+              item.path.startsWith("budgetAreas/") &&
+              records.has(item.path) &&
+              records.get(item.path).familyId !== value.familyId
+            )
+              throw new Error("permission-denied: foreign budget area");
             hasWrites = true;
             writes.push([item.path, value, true]);
           },
@@ -350,7 +367,49 @@ test("a stored daily ID cannot adopt or overwrite another family's budget area",
     familyId: "another-family",
     name: "Keep private",
   });
-  await assert.rejects(ensureDailyExpensesArea("family"), /does not belong/);
+  await assert.rejects(ensureDailyExpensesArea("family"), /permission-denied/);
   assert.equal(store.records.get("budgetAreas/foreign").name, "Keep private");
   assert.equal(store.writes, 0);
+});
+
+test("initialization reloads a stale empty query after a concurrent seed without replacing categories", async () => {
+  const store = fixture({
+    setup: { dailyAreaId: "reserved-id", dailyAreaRevision: 0 },
+  });
+  store.afterAreaQuery = () => {
+    Object.assign(store.records.get("families/family").setup, {
+      dailyAreaSeeded: true,
+      dailyAreaRevision: 1,
+    });
+    store.records.set("budgetAreas/reserved-id", {
+      familyId: "family",
+      name: "Daily Expenses",
+      isDailyExpenses: true,
+      isDefault: true,
+      isArchived: false,
+    });
+    store.records.set("categories/concurrently-customized", {
+      familyId: "family",
+      budgetAreaId: "reserved-id",
+      name: "Keep custom category",
+    });
+  };
+  assert.equal(await ensureDailyExpensesArea("family"), "reserved-id");
+  assert.equal(areaRecords(store).length, 1);
+  assert.equal(categoryRecords(store).length, 1);
+  assert.equal(store.writes, 0);
+});
+
+test("a missing previously seeded daily area can be restored without a forbidden missing-document read", async () => {
+  const store = fixture({
+    setup: {
+      dailyAreaId: "reserved-id",
+      dailyAreaSeeded: true,
+      dailyAreaRevision: 2,
+    },
+  });
+  assert.equal(await ensureDailyExpensesArea("family"), "reserved-id");
+  assert.equal(areaRecords(store).length, 1);
+  assert.equal(categoryRecords(store).length, 8);
+  assert.equal(store.records.get("families/family").setup.dailyAreaRevision, 3);
 });

@@ -29,6 +29,8 @@ the daily allowance; daily-area refunds retain their existing spending reversal.
   marker. An unrelated custom default is never assumed to be the daily area. If no
   daily area can be identified, admins create one with a deterministic ID; reserved
   setup IDs are reused. Transaction retries do not create duplicate areas/categories.
+  A family revision guards concurrent initialization; only existing documents from
+  the authorized family query are read directly, preserving missing-document rules.
 - Members resolve/display legacy daily areas without new write permissions. Creation
   or restoration of a missing daily area requires an existing family admin under
   the existing authorization rules.
@@ -106,7 +108,7 @@ Documentation:
 
 ## Validation
 
-- `npm run test:finance`: **42 passed**, including original accounting cases,
+- `npm run test:finance`: **44 passed**, including original accounting cases,
   area isolation, expense add/edit/delete/reassignment, rollover, income absence,
   explicit zero, thresholds, totals counted once, legacy adoption, retries, data
   preservation, custom defaults and authorization checks. Persistence tests exercise
