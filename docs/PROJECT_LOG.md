@@ -1,5 +1,16 @@
 # DailyBudget Project Log
 
+## Independent Daily Expenses and optional overall finances — December 3, 2026
+
+Prepared on `codex/separate-daily-expenses` for owner-authorized deployment. Family Budget branding and
+installed/backend identifiers are preserved. Daily allowance and rollover now use
+the daily area's stable ID; the separate overview includes every area and optional
+income, with red 90% and critical 100% warnings. Legacy daily-area adoption retains
+IDs, transactions, categories and custom defaults. See [implementation, changed
+files and validation](DAILY_EXPENSES_FIX.md). Publication is tracked by the feature
+PR and the existing verification/Pages Actions workflows. Production records were
+not accessed or modified during implementation.
+
 ## Family admin setup and Help — December 1, 2026
 
 Added four-step new-family admin setup and searchable menu/settings Help. The owner chose expected monthly income: named sources and amounts are saved as a shared family plan without creating transactions or changing accounting. Admins confirm their daily budget and optionally create a named business area with the existing seven starter categories; settings can reopen the answers. Existing families are not auto-prompted. Setup/deferral seed Daily Life transactionally and repeated saves preserve area IDs and customized categories. See [behavior and compatibility](FAMILY_SETUP_HELP.md); final PR records exact-head CI and publication evidence. No Firebase backend deployment, schema migration, production data edits or M2 tag change is required.

@@ -24,10 +24,17 @@ The app uses the configured Firebase backend. The automated browser and integrat
 npm run lint
 npx tsc --noEmit
 npm run test:finance
+npm run test:finance:browser
 npm --prefix functions test
 npm run test:receipts:emulator
 npm run test:accounts:browser
 ```
+
+The finance browser check uses synthetic component props and no Firebase connection.
+It checks the independent Daily Expenses allowance, optional income, overall warnings,
+keyboard operation, and 320/390/1280px layouts. On Windows it uses installed Chrome;
+set `PLAYWRIGHT_CHANNEL` to select a different installed Playwright browser channel.
+See [Daily Expenses calculation fix](docs/DAILY_EXPENSES_FIX.md) for accounting and migration details.
 
 ## App icon
 

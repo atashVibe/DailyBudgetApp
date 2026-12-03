@@ -9,7 +9,7 @@ import { DEFAULT_BUDGET_AREAS } from "../constants/defaultFinanceData";
 import { db } from "./auth";
 
 // Called after membership exists, in the same transaction as setup or deferral.
-// Existing families have no pending daily-area ID and keep their current areas.
+// Existing areas/categories are adopted by ID rather than reseeded.
 export function seedFinanceData(
   familyId: string,
   userId: string,
@@ -21,6 +21,7 @@ export function seedFinanceData(
     name: area.name,
     familyId,
     isDefault: area.isDefault,
+    isDailyExpenses: true,
     isArchived: false,
     createdBy: userId,
     createdAt: serverTimestamp(),

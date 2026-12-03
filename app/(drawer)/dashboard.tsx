@@ -4,10 +4,7 @@ import {
   collection,
   doc,
   getDoc,
-  getDocs,
-  limit,
   onSnapshot,
-  orderBy,
   query,
   where,
 } from "firebase/firestore";
@@ -23,11 +20,18 @@ import {
 import PrimaryButton from "../components/common/PrimaryButton";
 import { auth, db } from "../../services/auth";
 import {
-  calculateMonthlyTotal,
-  calculateYearlyTotal,
+  calculateDailyExpensesTotals,
+  calculateFinancialSummary,
   type ReportEntry,
 } from "../../services/reports";
 import BudgetSummaryCard from "../components/BudgetSummaryCard";
+import FinancialSummaryCard from "../components/FinancialSummaryCard";
+import {
+  ensureDailyExpensesArea,
+  getBudgetAreas,
+  type BudgetArea,
+} from "../../services/budgetAreas";
+import type { IncomeSource } from "../../services/incomePlan";
 import AppScreen from "../components/common/AppScreen";
 import {
   dashboardStyles as ui,
@@ -84,8 +88,26 @@ export default function DashboardScreen() {
     }
   }, []);
   const [dailyBudget, setDailyBudget] = useState(30);
-  const [spentThisMonth, setSpentThisMonth] = useState(0);
-  const [spentThisYear, setSpentThisYear] = useState(0);
+  const [dailyAreaId, setDailyAreaId] = useState<string | null>(null);
+  const [budgetAreas, setBudgetAreas] = useState<BudgetArea[]>([]);
+  const [incomeSources, setIncomeSources] = useState<IncomeSource[]>([]);
+  const [now, setNow] = useState(() => new Date());
+  const reportEntries: ReportEntry[] = entries.map((entry) => ({
+    ...entry,
+    type: entry.type as ReportEntry["type"],
+  }));
+  const dailyTotals = calculateDailyExpensesTotals(
+    reportEntries,
+    dailyAreaId,
+    now,
+  );
+  const overall = calculateFinancialSummary(
+    reportEntries,
+    budgetAreas,
+    incomeSources,
+    now.getFullYear(),
+    now.getMonth(),
+  );
   const handleEntrySaved = () => {
     setRefreshSignal((prev) => prev + 1);
     setEditingEntry(null);
@@ -173,6 +195,17 @@ export default function DashboardScreen() {
           }
 
           if (!active) return;
+          const resolvedDailyId = await withCloudRetry(() =>
+            ensureDailyExpensesArea(nextFamilyId),
+          );
+          const areas = await withCloudRetry(() =>
+            getBudgetAreas(nextFamilyId, true),
+          );
+          if (!active) return;
+          setDailyAreaId(resolvedDailyId);
+          setBudgetAreas(areas);
+          setIncomeSources(familySnap.data().setup?.incomeSources || []);
+          setNow(new Date());
           const email = user.email?.trim() ?? "";
           const hasApplePrivateEmail = email
             .toLowerCase()
@@ -212,6 +245,12 @@ export default function DashboardScreen() {
   );
 
   useEffect(() => {
+    // Recompute date-based totals across midnight and calendar resets.
+    const timer = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
     const resume = () => {
       if (Platform.OS !== "web" || document.visibilityState === "visible")
         setRefreshSignal((value) => value + 1);
@@ -232,28 +271,23 @@ export default function DashboardScreen() {
 
   useEffect(() => {
     if (!familyId) return;
-    // A small live query notices cloud-posted expenses without repeatedly
-    // downloading the family's entire history or changing an entry draft.
-    let first = true;
+    // Income removal/addition in another session must immediately update warnings.
     return onSnapshot(
-      query(
-        collection(db, "entries"),
-        where("familyId", "==", familyId),
-        orderBy("createdAt", "desc"),
-        limit(1),
-      ),
-      () => {
-        if (first) {
-          first = false;
-          return;
-        }
-        setRefreshSignal((value) => value + 1);
+      doc(db, "families", familyId),
+      (snapshot) => {
+        if (!snapshot.exists()) return;
+        setIncomeSources(snapshot.data().setup?.incomeSources || []);
+        setDailyBudget(Number(snapshot.data().dailyBudget ?? 30));
+        if (snapshot.data().setup?.dailyAreaId)
+          setDailyAreaId(snapshot.data().setup.dailyAreaId);
       },
       () => {
-        /* Existing reads keep their visible retry path; resume reconnects. */
+        setLoadError(
+          "Couldn't update your income plan. Check your connection and retry dashboard.",
+        );
       },
     );
-  }, [familyId]);
+  }, [familyId, loadAttempt]);
 
   useEffect(() => {
     if (!familyId) return;
@@ -261,73 +295,49 @@ export default function DashboardScreen() {
       entriesFamily.current = familyId;
       setEntriesLoaded(false);
       setEntries([]);
-      setSpentThisMonth(0);
-      setSpentThisYear(0);
     }
-    let active = true;
     setEntriesError("");
-    const loadMonthSpending = async () => {
-      try {
-        const now = new Date();
-        const currentYear = now.getFullYear();
-        const currentMonth = now.getMonth();
+    // Listen to all entries: edits, deletes and reassignments of an older entry
+    // must update both calculations, even when the newest entry is unchanged.
+    return onSnapshot(
+      query(collection(db, "entries"), where("familyId", "==", familyId)),
+      (snapshot) => {
+        // Do not order the accounting query by createdAt: Firestore would omit
+        // legacy documents without that field. Sort only the recent-entry view.
+        const loadedEntries: Entry[] = [...snapshot.docs]
+          .sort(
+            (a, b) =>
+              (b.data().createdAt?.toMillis?.() || 0) -
+              (a.data().createdAt?.toMillis?.() || 0),
+          )
+          .map((entryDocument) => {
+            const data = entryDocument.data();
 
-        const q = query(
-          collection(db, "entries"),
-          where("familyId", "==", familyId),
-          orderBy("createdAt", "desc"),
-        );
-
-        const snapshot = await withCloudRetry(() => getDocs(q));
-        if (!active) return;
-
-        const loadedEntries: Entry[] = snapshot.docs.map((entryDocument) => {
-          const data = entryDocument.data();
-
-          return {
-            id: entryDocument.id,
-            amount: Number(data.amount || 0),
-            type: String(data.type || "expense").toLowerCase(),
-            budgetAreaId: data.budgetAreaId,
-            category: data.category || "",
-            categoryId: data.categoryId,
-            note: String(data.note || ""),
-            date: data.date,
-            recurringRuleId: data.recurringRuleId,
-          };
-        });
+            return {
+              id: entryDocument.id,
+              amount: Number(data.amount || 0),
+              type: String(data.type || "expense").toLowerCase(),
+              budgetAreaId: data.budgetAreaId,
+              category: data.category || "",
+              categoryId: data.categoryId,
+              note: String(data.note || ""),
+              date: data.date,
+              recurringRuleId: data.recurringRuleId,
+            };
+          });
 
         setEntries(loadedEntries);
 
-        const reportEntries: ReportEntry[] = loadedEntries.map((entry) => ({
-          amount: entry.amount,
-          type: entry.type as ReportEntry["type"],
-          date: entry.date,
-        }));
-
-        const monthTotal = calculateMonthlyTotal(
-          reportEntries,
-          currentYear,
-          currentMonth,
-        );
-
-        const yearTotal = calculateYearlyTotal(reportEntries, currentYear);
-
-        setSpentThisMonth(monthTotal);
-        setSpentThisYear(yearTotal);
+        setNow(new Date());
         setEntriesLoaded(true);
-      } catch {
-        if (active)
-          setEntriesError(
-            "Couldn't update spending. Your entries are kept. Check your connection and retry.",
-          );
-      }
-    };
-
-    void loadMonthSpending();
-    return () => {
-      active = false;
-    };
+        setEntriesError("");
+      },
+      () => {
+        setEntriesError(
+          "Couldn't update spending. Your entries are kept. Check your connection and retry.",
+        );
+      },
+    );
   }, [refreshSignal, familyId]);
 
   if (loading) {
@@ -376,12 +386,23 @@ export default function DashboardScreen() {
           showAutomatically={quickStartVersion < 1}
         />
       )}
-      {entriesLoaded ? (
-        <BudgetSummaryCard
-          dailyBudget={dailyBudget}
-          spentThisMonth={spentThisMonth}
-          spentThisYear={spentThisYear}
-        />
+      {entriesLoaded && entriesFamily.current === familyId && !entriesError ? (
+        <>
+          <BudgetSummaryCard
+            dailyBudget={dailyBudget}
+            spentThisMonth={dailyTotals.spentThisMonth}
+            spentThisYear={dailyTotals.spentThisYear}
+            spentToday={dailyTotals.spentToday}
+            fundsExhausted={overall.warning === "critical"}
+            now={now}
+          />
+          <FinancialSummaryCard
+            entries={reportEntries}
+            areas={budgetAreas}
+            incomeSources={incomeSources}
+            now={now}
+          />
+        </>
       ) : !entriesError ? (
         <DashboardLoadingCard label="Budget overview" rows={3} />
       ) : null}

@@ -237,7 +237,7 @@ test("family admins require category receipts and entry-form attachments gate sa
   ).toBeVisible();
   await page.goto("/settings");
   await page
-    .getByRole("button", { name: "Toggle budget area Daily Life", exact: true })
+    .getByRole("button", { name: "Toggle budget area Daily Expenses", exact: true })
     .click();
   const requirement = page.getByRole("switch", {
     name: "Require receipt for Groceries",
@@ -342,7 +342,7 @@ test("family admins require category receipts and entry-form attachments gate sa
   const settings = await page.context().newPage();
   await settings.goto("/settings");
   await settings
-    .getByRole("button", { name: "Toggle budget area Daily Life", exact: true })
+    .getByRole("button", { name: "Toggle budget area Daily Expenses", exact: true })
     .click();
   await settings
     .getByRole("switch", { name: "Require receipt for Groceries", exact: true })
@@ -429,7 +429,7 @@ test("free families see Premium information while ordinary Premium-family member
     .click();
   await expect(page.getByText("Budget areas", { exact: true })).toBeVisible();
   await page
-    .getByRole("button", { name: "Toggle budget area Daily Life", exact: true })
+    .getByRole("button", { name: "Toggle budget area Daily Expenses", exact: true })
     .click();
   await expect(
     page.getByRole("switch", {
@@ -696,7 +696,7 @@ test("reference dashboard has tall fields, editable category icons and restores 
     .getByRole("button", { name: "Family settings", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Toggle budget area Daily Life", exact: true })
+    .getByRole("button", { name: "Toggle budget area Daily Expenses", exact: true })
     .click();
   await page
     .getByRole("button", { name: /Change icon for / })
