@@ -1,4 +1,7 @@
-import { dismissQuickStartAutomatically } from "./quick-start-test-helper.mjs";
+import {
+  dismissQuickStartAutomatically,
+  openDashboardExtras,
+} from "./quick-start-test-helper.mjs";
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   await dismissQuickStartAutomatically(page);
@@ -94,7 +97,7 @@ async function login(page, account, inviteCode, destination) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(
     page.getByText(
-      destination || (inviteCode ? "Join a family" : "Budget overview"),
+      destination || (inviteCode ? "Join a family" : "Allowance left"),
       {
         exact: true,
       },
@@ -121,6 +124,7 @@ async function createSchedule(
   await login(page, owner);
   await page.getByLabel("Entry amount", { exact: true }).fill(amount);
   await page.getByLabel("Entry date", { exact: true }).fill(date);
+  await openDashboardExtras(page);
   const toggle = page.getByRole("switch", {
     name: "Recurring transaction",
     exact: true,
@@ -147,6 +151,7 @@ async function createSchedule(
   ).docs[0];
 }
 async function manage(page) {
+  await openDashboardExtras(page);
   await page
     .getByRole("button", { name: "Manage recurring expenses", exact: true })
     .click();
@@ -270,7 +275,10 @@ test("admins manage only expense categories and a mandatory recurrence flag keep
     }),
   ).toHaveCount(0);
   await page
-    .getByRole("button", { name: "Toggle budget area Daily Expenses", exact: true })
+    .getByRole("button", {
+      name: "Toggle budget area Daily Expenses",
+      exact: true,
+    })
     .click();
   await page.getByRole("button", { name: /Add category to / }).click();
   await expect(
@@ -301,6 +309,7 @@ test("admins manage only expense categories and a mandatory recurrence flag keep
   await page.goto("/dashboard");
   await expect(page.getByLabel("Entry amount", { exact: true })).toBeVisible();
   await choose(page, "Subscriptions");
+  await openDashboardExtras(page);
   const toggle = page.getByRole("switch", {
     name: "Recurring transaction",
     exact: true,
@@ -541,6 +550,8 @@ test("legacy non-expense category references and archived labels survive transac
   await expect(
     page.getByRole("button", { name: "Entry category", exact: true }),
   ).toContainText("Income");
+  await openDashboardExtras(page);
+
   await page
     .getByPlaceholder("Optional note", { exact: true })
     .fill("Edited legacy note");

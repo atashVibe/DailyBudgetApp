@@ -172,7 +172,15 @@ try {
   await period.click();
   await page.getByRole("button", { name: "This month", exact: true }).click();
   await page.getByRole("button", { name: "No income", exact: true }).click();
-  await expect(overall.getByText("Not Set", { exact: true })).toHaveCount(2);
+  await expect(overall.getByTestId("income-not-set")).toContainText(
+    "Income not set",
+  );
+  await expect(overall.getByText("Total income", { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(
+    overall.getByText("Remaining overall balance", { exact: true }),
+  ).toHaveCount(0);
   await expect(overall.getByRole("alert")).toHaveCount(0);
   await page
     .getByRole("button", { name: "Set zero income", exact: true })

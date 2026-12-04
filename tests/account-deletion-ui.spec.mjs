@@ -181,17 +181,18 @@ async function login(page, account, google = true) {
       .fill(account.password);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
   }
-  await expect(page.getByText("Budget overview", { exact: true })).toBeVisible({
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible({
     timeout: 20000,
   });
   // Finish the real first-use Skip action before a modal can close the drawer
   // between opening navigation and choosing Account.
-  const uid = account.uid || (await adminAuth.getUserByEmail(account.email)).uid;
+  const uid =
+    account.uid || (await adminAuth.getUserByEmail(account.email)).uid;
   await expect
     .poll(
       async () => {
         await expect(
-          page.getByText("Budget overview", { exact: true }),
+          page.getByText("Allowance left", { exact: true }),
         ).toBeVisible();
         return (await db.doc(`users/${uid}`).get()).data()?.quickStartVersion;
       },

@@ -13,11 +13,13 @@ export default function BudgetTrackingSection({
   startDate,
   isAdmin,
   onSaved,
+  compact = false,
 }: {
   familyId: string;
   startDate: string | null;
   isAdmin: boolean;
   onSaved: (value: string) => void;
+  compact?: boolean;
 }) {
   const [editing, setEditing] = useState(!startDate);
   const [value, setValue] = useState(startDate || localDate());
@@ -109,10 +111,19 @@ export default function BudgetTrackingSection({
           }}
         >
           <Text style={[ui.detail, { flex: 1 }]}>
-            Tracking start: {startDate}
+            Tracking start:{" "}
+            {compact && startDate
+              ? new Date(`${startDate}T12:00:00`).toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                })
+              : startDate}
           </Text>
           <PrimaryButton
-            title="Edit start date"
+            title={compact ? "Edit" : "Edit start date"}
+            accessibilityLabel="Edit start date"
+            style={compact ? { minHeight: 44, paddingVertical: 8 } : undefined}
             variant="text"
             onPress={() => {
               setBase(startDate);

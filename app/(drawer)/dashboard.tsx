@@ -389,8 +389,8 @@ export default function DashboardScreen() {
     <AppScreen
       ref={scrollRef}
       style={{
-        padding: 16,
-        paddingTop: 18,
+        padding: 12,
+        paddingTop: 12,
         backgroundColor: tokens.page,
         justifyContent: "flex-start",
         alignItems: "stretch",
@@ -474,8 +474,21 @@ export default function DashboardScreen() {
             now={now}
             yearly={yearly}
             allowance={allowance}
+            onAddIncome={() => {
+              if (Platform.OS === "web") {
+                (
+                  formRef.current as unknown as HTMLElement | null
+                )?.scrollIntoView({ behavior: "smooth", block: "start" });
+              } else {
+                scrollRef.current?.scrollTo({
+                  y: Math.max(0, formPosition.current - 8),
+                  animated: true,
+                });
+              }
+            }}
             trackingSettings={
               <BudgetTrackingSection
+                compact
                 familyId={familyId}
                 startDate={trackingStartDate}
                 isAdmin={isAdmin}

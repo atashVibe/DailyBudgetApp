@@ -10,3 +10,12 @@ export async function dismissQuickStartAutomatically(page) {
     },
   );
 }
+
+export async function openDashboardExtras(page) {
+  const toggle = page.getByRole("button", {
+    name: "Note and recurring",
+    exact: true,
+  });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true")
+    await toggle.click();
+}

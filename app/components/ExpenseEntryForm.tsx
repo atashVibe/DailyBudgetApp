@@ -31,6 +31,8 @@ import AppPicker from "./common/AppPicker";
 import AppTextInput from "./common/AppTextInput";
 import AmountInput from "./common/AmountInput";
 import FormLabel from "./common/FormLabel";
+import DashboardDisclosure from "../../components/DashboardDisclosure";
+import { compactDashboard as compact } from "../../components/compactDashboardStyles";
 import {
   dashboardStyles as ui,
   uiTokens as tokens,
@@ -534,21 +536,21 @@ export default function ExpenseEntryForm({
   };
 
   return (
-    <View style={ui.card} testID="new-entry-card">
+    <View style={[ui.card, compact.card]} testID="new-entry-card">
       <View
         style={{
           flexDirection: "row",
           alignItems: "center",
           gap: 10,
-          marginBottom: 16,
+          marginBottom: 8,
         }}
       >
         <View
           style={{
-            width: 32,
-            height: 32,
+            width: 28,
+            height: 28,
             borderRadius: 16,
-            backgroundColor: tokens.button,
+            backgroundColor: tokens.primary,
             alignItems: "center",
             justifyContent: "center",
           }}
@@ -571,9 +573,9 @@ export default function ExpenseEntryForm({
           </Text>
         ) : null}
       </View>
-      <View style={{ marginBottom: 16 }}>
-        <FormLabel>Amount</FormLabel>
+      <View style={{ marginBottom: 8 }}>
         <AmountInput
+          floatingLabel="Amount"
           value={amount}
           disabled={saving}
           onChange={(value) => {
@@ -590,11 +592,11 @@ export default function ExpenseEntryForm({
           </Text>
         ) : null}
       </View>
-      <View style={{ flexDirection: "row", gap: 12, marginBottom: 12 }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <FormLabel>Budget area</FormLabel>
+      <View style={{ flexDirection: "row", gap: 8, marginBottom: 8 }}>
+        <View style={{ flex: 1.15, minWidth: 0 }}>
           <AppPicker
             tall
+            floatingLabel="Budget area"
             accessibilityLabel="Budget area"
             disabled={saving}
             selectedValue={selectedBudgetAreaId}
@@ -616,8 +618,8 @@ export default function ExpenseEntryForm({
           />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <FormLabel>Category</FormLabel>
           <TransactionPicker
+            floatingLabel="Category"
             value={selectedCategoryId}
             onChange={setSelectedCategoryId}
             categories={expenseCategories.concat(
@@ -633,13 +635,18 @@ export default function ExpenseEntryForm({
       <View
         style={{
           flexDirection: "row",
-          gap: 12,
-          marginBottom: 12,
+          gap: 8,
+          marginBottom: 0,
           alignItems: "flex-start",
         }}
       >
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <FormLabel>Date</FormLabel>
+        <View style={{ flex: 1.15, minWidth: 0, position: "relative" }}>
+          <Text
+            pointerEvents="none"
+            style={[compact.floatingLabel, { zIndex: 1 }]}
+          >
+            Date
+          </Text>
           {Platform.OS === "web" ? (
             React.createElement("input", {
               type: "date",
@@ -649,14 +656,14 @@ export default function ExpenseEntryForm({
               onChange: (e: any) => setDate(e.target.value),
               style: {
                 borderRadius: 12,
-                padding: "0 10px",
-                fontSize: 16,
+                padding: "16px 10px 4px",
+                fontSize: 14,
                 fontFamily: tokens.font,
                 backgroundColor: tokens.card,
                 width: "100%",
-                height: 48,
-                minHeight: 48,
-                maxHeight: 48,
+                height: 50,
+                minHeight: 50,
+                maxHeight: 50,
                 minWidth: 0,
                 maxWidth: "100%",
                 display: "block",
@@ -675,35 +682,54 @@ export default function ExpenseEntryForm({
               disabled={saving}
               onPress={() => setShowDatePicker(true)}
               style={{
-                height: 48,
+                height: 50,
                 borderWidth: 1,
                 borderColor: tokens.border,
                 borderRadius: 12,
                 backgroundColor: tokens.card,
                 justifyContent: "center",
-                paddingHorizontal: 12,
+                paddingHorizontal: 10,
+                paddingTop: 16,
+                paddingBottom: 4,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 4,
               }}
             >
-              <Text style={{ fontSize: 15 }}>
+              <Text style={[compact.value, { flex: 1 }]}>
                 {date === formatLocalDate(new Date()) ? "Today" : date}
               </Text>
+              <Ionicons
+                name="calendar-outline"
+                size={16}
+                color={tokens.muted}
+              />
             </TouchableOpacity>
           )}
         </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flex: 1, minWidth: 0, position: "relative" }}>
+          <Text
+            pointerEvents="none"
+            style={[compact.floatingLabel, { zIndex: 1 }]}
+          >
+            Receipt
+          </Text>
           <View
             testID="receipt-heading-row"
             style={{
+              position: "absolute",
+              top: 3,
+              right: 0,
+              zIndex: 2,
+              height: 44,
               flexDirection: "row",
               alignItems: "center",
               gap: 5,
-              marginBottom: 8,
-              minHeight: 22,
             }}
           >
-            <Text style={{ fontSize: 15 }}>Receipt</Text>
             {receiptAccess && !receiptAccess.canUpload ? (
               <InfoButton
+                largeTarget
                 label="About Premium receipt attachments"
                 hint="Explains how to enable receipt attachments for your family."
                 expanded={showPremiumInfo}
@@ -731,7 +757,9 @@ export default function ExpenseEntryForm({
                 busy: choosing,
               }}
               style={{
-                height: 48,
+                height: 50,
+                paddingTop: 14,
+                paddingBottom: 4,
                 borderRadius: 12,
                 borderWidth: 1,
                 borderColor: requiresReceipt ? tokens.pressed : tokens.border,
@@ -771,13 +799,17 @@ export default function ExpenseEntryForm({
           ) : (
             <View
               style={{
-                minHeight: 48,
+                minHeight: 50,
+                height: 50,
                 borderRadius: 12,
                 borderWidth: 1,
                 borderColor: requiresReceipt ? tokens.pressed : tokens.border,
                 backgroundColor: requiresReceipt ? tokens.tint : tokens.card,
                 justifyContent: "center",
-                paddingHorizontal: 8,
+                paddingLeft: 10,
+                paddingRight: 40,
+                paddingTop: 14,
+                paddingBottom: 4,
               }}
             >
               <Text style={{ fontSize: 12, color: tokens.muted }}>
@@ -887,53 +919,66 @@ export default function ExpenseEntryForm({
           {uploadProgress}
         </Text>
       ) : null}
-      <FormLabel>Note (optional)</FormLabel>
-      <AppTextInput
-        style={{ height: 48, marginBottom: 16 }}
-        editable={!saving}
-        placeholder="Optional note"
-        value={note}
-        onChangeText={setNote}
-      />
-      {!entryToEdit && ["expense", "income"].includes(transactionType) ? (
-        <View style={{ marginBottom: 12 }}>
-          <FormToggle
-            label="Recurring transaction"
-            value={isRecurring || forcedRecurring}
-            disabled={
-              saving || choosing || forcedRecurring || Boolean(draft.current)
-            }
-            onChange={(enabled) =>
-              setRecurrence((current) => ({ ...current, enabled }))
-            }
-          />
-          {forcedRecurring ? (
-            <Text style={ui.detail}>
-              This category requires a recurrence period.
-            </Text>
-          ) : null}
-          {isRecurring ? (
-            <>
-              <RecurringExpenseFields
-                value={recurrence}
-                onChange={setRecurrence}
-                timeZone={timeZone}
-                disabled={saving}
-              />
+      <DashboardDisclosure>
+        <FormLabel>Note (optional)</FormLabel>
+        <AppTextInput
+          style={{ height: 48, marginBottom: 16 }}
+          editable={!saving}
+          placeholder="Optional note"
+          value={note}
+          onChangeText={setNote}
+        />
+        {!entryToEdit && ["expense", "income"].includes(transactionType) ? (
+          <View style={{ marginBottom: 12 }}>
+            <FormToggle
+              label="Recurring transaction"
+              value={isRecurring || forcedRecurring}
+              disabled={
+                saving || choosing || forcedRecurring || Boolean(draft.current)
+              }
+              onChange={(enabled) =>
+                setRecurrence((current) => ({ ...current, enabled }))
+              }
+            />
+            {forcedRecurring ? (
               <Text style={ui.detail}>
-                Start today or on a future date. Receipts can be attached to
-                each entry after it is added.
+                This category requires a recurrence period.
               </Text>
-            </>
-          ) : null}
-        </View>
-      ) : null}
-      {entryToEdit?.recurringRuleId ? (
-        <Text style={[ui.detail, { marginBottom: 12 }]}>
-          Changes apply only to this entry. Manage future repeats below.
-        </Text>
-      ) : null}
+            ) : null}
+            {isRecurring ? (
+              <>
+                <RecurringExpenseFields
+                  value={recurrence}
+                  onChange={setRecurrence}
+                  timeZone={timeZone}
+                  disabled={saving}
+                />
+                <Text style={ui.detail}>
+                  Start today or on a future date. Receipts can be attached to
+                  each entry after it is added.
+                </Text>
+              </>
+            ) : null}
+          </View>
+        ) : null}
+        {entryToEdit?.recurringRuleId ? (
+          <Text style={[ui.detail, { marginBottom: 12 }]}>
+            Changes apply only to this entry. Manage future repeats below.
+          </Text>
+        ) : null}
+        <PrimaryButton
+          title="Manage recurring expenses"
+          variant="text"
+          onPress={() => router.push("/(drawer)/recurring-expenses")}
+        />
+      </DashboardDisclosure>
       <PrimaryButton
+        style={{
+          height: 46,
+          minHeight: 46,
+          paddingVertical: 8,
+          backgroundColor: tokens.primary,
+        }}
         title={entryToEdit ? "Update entry" : "Add entry"}
         onPress={handleSave}
         disabled={
@@ -963,11 +1008,6 @@ export default function ExpenseEntryForm({
         </Text>
       ) : null}
       <Toast inline message={toast} onDismiss={dismissToast} />
-      <PrimaryButton
-        title="Manage recurring expenses"
-        variant="text"
-        onPress={() => router.push("/(drawer)/recurring-expenses")}
-      />
     </View>
   );
 }
