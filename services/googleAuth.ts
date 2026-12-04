@@ -23,6 +23,7 @@ import { Platform } from "react-native";
 import { auth } from "./auth";
 import { app } from "../firebaseConfig";
 import { withTimeout } from "./loading";
+import { requestNativeGoogleIdToken, signOutAppSession } from "./googleSession";
 
 let googlePopupAuth: Auth | undefined;
 function getGooglePopupAuth() {
@@ -151,23 +152,22 @@ export const requestGoogleCredential = async (
     }
   }
 
-  // PHONE LOGIN
-  await GoogleSignin.hasPlayServices();
-
-  const response = await GoogleSignin.signIn();
-
-  const idToken = response.data?.idToken;
-
-  if (!idToken) {
-    throw new Error("No Google ID token found.");
-  }
-
+  const idToken = await requestNativeGoogleIdToken(GoogleSignin, chooseAccount);
   return GoogleAuthProvider.credential(idToken);
 };
 
+export const signOutFromApp = () =>
+  signOutAppSession(
+    () => signOut(auth),
+    Platform.OS === "web" ? undefined : () => GoogleSignin.signOut(),
+  );
+
 export const signInWithGoogle = async (chooseAccount = false) => {
   if (Platform.OS !== "web") {
-    const credential = await requestGoogleCredential(undefined, chooseAccount);
+    // Every tap on native Google login offers account selection, including an
+    // upgrade from an older build that left Google's selected account cached.
+    // Reauthentication uses its separate same-user credential path above.
+    const credential = await requestGoogleCredential(undefined, true);
     return (await signInWithCredential(auth, credential)).user;
   }
   const popupAuth = getGooglePopupAuth();
