@@ -262,7 +262,7 @@ test("admins manage only expense categories and a mandatory recurrence flag keep
     }),
   ).toHaveCount(0);
   await page
-    .getByRole("button", { name: "Toggle budget area Daily Life", exact: true })
+    .getByRole("button", { name: "Toggle budget area Daily Expenses", exact: true })
     .click();
   await page.getByRole("button", { name: /Add category to / }).click();
   await expect(

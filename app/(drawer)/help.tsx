@@ -18,7 +18,7 @@ const topics = [
   },
   {
     title: "Understand your allowance and status",
-    text: "The allowance grows by the daily budget each day. Expenses reduce it; refunds restore it. Income and cashback leave the allowance, status and spending bar unchanged. Monthly status compares net spending with the whole month's budget. Yearly status compares it with the whole year's budget. Each month starts fresh, while the yearly total keeps earlier months. If refunds make net spending negative, the spending bar is empty.",
+    text: "The Daily Expenses allowance grows by the daily budget each day. Only expenses and refunds assigned to Daily Expenses change this plan. Other areas, income and cashback leave its allowance, status and spending bar unchanged. Monthly status compares daily-area net spending with the whole month's budget; yearly status uses the whole year's budget. Each month starts fresh, while the yearly total keeps earlier months. Overall financial summary counts all areas separately. Income is optional: missing income shows Not Set, while an entered zero enables income-based warnings. At 90% of income, the overall warning is red; at 100% or more it is critical. A daily allowance is a plan, not proof of available funds.",
   },
   {
     title: "Add, edit or delete an entry",
@@ -26,7 +26,7 @@ const topics = [
   },
   {
     title: "Manage budget areas and categories",
-    text: "Admins use Family settings → Budget areas to add or rename an area, set its default, or archive it. Open an area to manage its categories. Admins can add, rename or archive categories, choose category icons and set defaults. Business setup adds a named area with starter categories, which admins can change. All areas share the family budget and are visible to family members; a business area does not have a separate allowance. Archiving preserves existing entries.",
+    text: "Admins use Family settings → Budget areas to add or rename a custom area, set the default for entering transactions, or archive a custom area. Open an area to manage its categories. Admins can add, rename or archive categories, choose category icons and set defaults. Daily Expenses is kept for the independent daily allowance. Changing the entry default does not change which area uses the daily allowance. Business setup adds a user-named area with starter categories. Every area contributes to the overall financial summary and is visible to family members. Archiving preserves existing entries and their financial totals.",
   },
   {
     title: "Attach and view receipts",

@@ -13,6 +13,9 @@ type Props = {
   dailyBudget: number;
   spentThisMonth?: number;
   spentThisYear?: number;
+  spentToday?: number;
+  fundsExhausted?: boolean;
+  now?: Date;
 };
 const money = (value: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
@@ -44,13 +47,15 @@ export default function BudgetSummaryCard({
   dailyBudget,
   spentThisMonth = 0,
   spentThisYear = 0,
+  spentToday = 0,
+  fundsExhausted = false,
+  now = new Date(),
 }: Props) {
   const [showInfo, setShowInfo] = useState(false);
   const [yearly, setYearly] = useState(false);
   const [showPeriods, setShowPeriods] = useState(false);
   const [details, setDetails] = useState(false);
-  const now = new Date(),
-    year = now.getFullYear();
+  const year = now.getFullYear();
   const summary = calculateBudgetSummary(
     dailyBudget,
     spentThisMonth,
@@ -115,6 +120,9 @@ export default function BudgetSummaryCard({
           <Ionicons name="chevron-down" size={14} color={tokens.muted} />
         </Pressable>
       </View>
+      <Text style={[ui.detail, { marginBottom: 12 }]}>
+        Daily Expenses · Independent spending plan
+      </Text>
       {showPeriods && (
         <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
           {[false, true].map((value) => (
@@ -137,11 +145,12 @@ export default function BudgetSummaryCard({
       )}
       {showInfo && (
         <Text style={[ui.detail, { marginBottom: 12 }]}>
-          Monthly allowance is earned through today; Remaining is that allowance
-          minus expenses and refunds. The yearly amount uses the full year. The
-          bar compares spending with the whole month or year budget; Today marks
-          the elapsed days. The pace badge is a daily comparison. Income and
-          cashback do not affect these figures.
+          Only the Daily Expenses area affects this plan. Monthly allowance is
+          earned through today, less expenses net of refunds, and resets each
+          month. The yearly amount uses the full year. The bar compares spending
+          with the whole month or year budget; Today marks the elapsed days. The
+          pace badge is a daily comparison. Income and cashback do not affect
+          these figures.
         </Text>
       )}
       <View
@@ -165,7 +174,31 @@ export default function BudgetSummaryCard({
         >
           {money(remaining)}
         </Text>
-        <Text style={{ fontSize: 15, color: tokens.muted }}>left</Text>
+        <Text style={{ fontSize: 15, color: tokens.muted }}>
+          allowance left
+        </Text>
+      </View>
+      {fundsExhausted && (
+        <Text
+          style={[ui.detail, { color: tokens.dangerText, marginBottom: 12 }]}
+        >
+          Overall funds are exhausted. This allowance is a plan, not available
+          money.
+        </Text>
+      )}
+      <View testID="daily-expenses-today" style={{ gap: 4, marginBottom: 12 }}>
+        <Text style={ui.detail}>Daily allowance: {money(dailyBudget)}</Text>
+        <Text style={ui.detail}>Spent today: {money(spentToday)}</Text>
+        <Text style={ui.detail}>
+          Remaining daily allowance:{" "}
+          {money(
+            (Math.round(dailyBudget * 100) - Math.round(spentToday * 100)) /
+              100,
+          )}
+        </Text>
+        <Text style={ui.detail}>
+          Accumulated allowance above includes this month’s rollover.
+        </Text>
       </View>
       <View style={{ position: "relative" }}>
         <Progress

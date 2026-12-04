@@ -491,7 +491,7 @@ test("new-family creation is atomic and a failed signup cannot delete an existin
           .where("familyId", "==", profile.activeFamilyId)
           .get()
       ).docs.map((area) => area.data().name),
-    ).toEqual(["Daily Life"]);
+    ).toEqual(["Daily Expenses"]);
     expect(
       (await db.doc(`families/${profile.activeFamilyId}`).get()).data()
         .createdBy,
@@ -554,7 +554,9 @@ test("a signed-in account without a profile can create its initial family atomic
     .collection("budgetAreas")
     .where("familyId", "==", profile.activeFamilyId)
     .get();
-  expect(areas.docs.map((area) => area.data().name)).toEqual(["Daily Life"]);
+  expect(areas.docs.map((area) => area.data().name)).toEqual([
+    "Daily Expenses",
+  ]);
   expect(
     (
       await db
@@ -682,7 +684,7 @@ test("new admins save a monthly income plan, daily budget and named business wit
     .where("familyId", "==", familyId)
     .get();
   expect(areas.docs.map((area) => area.data().name).sort()).toEqual([
-    "Daily Life",
+    "Daily Expenses",
     "Mia Studio",
   ]);
   const categories = await db
@@ -802,7 +804,7 @@ test("members can use searchable Help but cannot open admin setup or change fami
     .click();
   await expect(
     page.getByText(
-      /Income and cashback leave the allowance, status and spending bar unchanged/,
+      /Only expenses and refunds assigned to Daily Expenses change this plan/,
     ),
   ).toBeVisible();
   await page
@@ -873,7 +875,10 @@ test("360px settings save and cancel the budget, preserve RTL names and validate
   await expect(page.getByText("Name saved", { exact: true })).toBeVisible();
   expect((await auth.getUser(owner.uid)).displayName).toBe("علی تهرانی");
   await page
-    .getByRole("button", { name: "Toggle budget area Daily Life", exact: true })
+    .getByRole("button", {
+      name: "Toggle budget area Daily Expenses",
+      exact: true,
+    })
     .click();
   await expect(
     page.getByRole("switch", {
@@ -1831,7 +1836,7 @@ test("family members lists active members with Admin badges and budget areas sta
     0,
   );
   const area = page.getByRole("button", {
-    name: "Toggle budget area Daily Life",
+    name: "Toggle budget area Daily Expenses",
     exact: true,
   });
   await expect(area).toHaveAttribute("aria-expanded", "false");

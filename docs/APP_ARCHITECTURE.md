@@ -20,9 +20,16 @@ Represents a major financial area.
 
 Examples:
 
-- Daily Life
+- Daily Expenses (the required daily allowance area)
 - Business
 - Travel
+
+Only Daily Expenses contributes to the daily allowance, monthly rollover and
+daily-area spending status. `families.setup.dailyAreaId` stores its document ID;
+`budgetAreas.isDailyExpenses` marks its role. `isDefault` remains the user's
+transaction-entry preference and can point to a custom area without moving the
+daily allowance. All areas, including archived areas, contribute once to the
+separate financial overview. Income is optional. See `DAILY_EXPENSES_FIX.md`.
 
 ### Category
 

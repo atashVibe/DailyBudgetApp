@@ -176,6 +176,10 @@ export default function BudgetAreasSection(p: Props) {
       >
         {action?.mode === "manage" ? (
           <>
+            <Text style={s.helper}>
+              The entry default selects an area for new transactions. Daily
+              Expenses always keeps its own allowance.
+            </Text>
             <PrimaryButton
               variant="text"
               title="Set as default"
@@ -196,6 +200,7 @@ export default function BudgetAreasSection(p: Props) {
             <PrimaryButton
               variant="text"
               title="Rename"
+              disabled={busy || action.area?.isDailyExpenses}
               onPress={() => {
                 setDraft(action.area?.name || "");
                 setAction({ ...action, mode: "rename" });
@@ -204,11 +209,16 @@ export default function BudgetAreasSection(p: Props) {
             <PrimaryButton
               variant="text"
               title="Archive"
-              disabled={busy}
+              disabled={busy || action.area?.isDailyExpenses}
               onPress={() => {
                 if (action.area) archive(action.area.id);
               }}
             />
+            {action.area?.isDailyExpenses && (
+              <Text style={s.helper}>
+                Daily Expenses is kept for the independent daily allowance.
+              </Text>
+            )}
           </>
         ) : (
           <>

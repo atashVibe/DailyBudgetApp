@@ -9,7 +9,7 @@ import {
   moneyAmount,
   saveFamilySetup,
 } from "../services/familySetup";
-import { DEFAULT_BUDGET_AREAS } from "../constants/defaultFinanceData";
+import { BUSINESS_STARTER_CATEGORIES } from "../constants/defaultFinanceData";
 import AuthCard from "./components/common/AuthCard";
 import Text from "./components/common/AppText";
 import AppTextInput from "./components/common/AppTextInput";
@@ -133,7 +133,8 @@ export default function AdminSetupScreen() {
     !includeIncome ||
     (sources.length > 0 &&
       sources.every(
-        (source) => source.name.trim() && moneyAmount(source.amount) !== null,
+        (source) =>
+          source.name.trim() && moneyAmount(source.amount, true) !== null,
       ));
   const dailyAmount = moneyAmount(dailyBudget);
   const businessValid = !useBusiness || Boolean(businessName.trim());
@@ -144,7 +145,7 @@ export default function AdminSetupScreen() {
   const next = () => {
     if (step === 0 && !incomeValid)
       setError(
-        "Give each income source a name and a monthly amount greater than zero, with up to two decimal places.",
+        "Give each income source a name and a monthly amount of zero or more, with up to two decimal places.",
       );
     else if (step === 1 && dailyAmount === null)
       setError(
@@ -174,7 +175,7 @@ export default function AdminSetupScreen() {
           incomeSources: includeIncome
             ? sources.map((source) => ({
                 name: source.name.trim(),
-                monthlyAmount: moneyAmount(source.amount)!,
+                monthlyAmount: moneyAmount(source.amount, true)!,
               }))
             : [],
           businessName: useBusiness ? businessName.trim() : null,
@@ -249,8 +250,9 @@ export default function AdminSetupScreen() {
             onChange={setIncludeIncome}
           />
           <Text style={ui.helper}>
-            Optional. This is a plan shared with your family. It does not add
-            transactions or change your allowance.
+            Optional. This monthly plan enables the overall balance and spending
+            warnings. It does not add transactions or change your Daily Expenses
+            allowance. Turn it off to remove the plan.
           </Text>
           {includeIncome && (
             <>
@@ -316,7 +318,7 @@ export default function AdminSetupScreen() {
       {step === 1 && (
         <>
           <Text style={ui.body}>
-            How much would you like to budget for your family each day?
+            How much would you like to budget for Daily Expenses each day?
           </Text>
           <FormLabel>Daily family budget ($)</FormLabel>
           <AppTextInput
@@ -357,15 +359,16 @@ export default function AdminSetupScreen() {
               />
               <Text style={ui.helper}>
                 We’ll add a budget area with starter categories:{" "}
-                {DEFAULT_BUDGET_AREAS[1].categories
-                  .map((category) => category.name)
-                  .join(", ")}
+                {BUSINESS_STARTER_CATEGORIES.map(
+                  (category) => category.name,
+                ).join(", ")}
                 . Admins can add, rename, archive and choose icons for
                 categories in Family settings.
               </Text>
               <Text style={ui.helper}>
-                All budget areas share the same family allowance and are visible
-                to current family members.
+                Only Daily Expenses uses the daily allowance. All areas appear
+                in your overall financial summary and are visible to current
+                family members.
               </Text>
             </>
           )}

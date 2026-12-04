@@ -237,7 +237,10 @@ test("family admins require category receipts and entry-form attachments gate sa
   ).toBeVisible();
   await page.goto("/settings");
   await page
-    .getByRole("button", { name: "Toggle budget area Daily Life", exact: true })
+    .getByRole("button", {
+      name: "Toggle budget area Daily Expenses",
+      exact: true,
+    })
     .click();
   const requirement = page.getByRole("switch", {
     name: "Require receipt for Groceries",
@@ -342,7 +345,10 @@ test("family admins require category receipts and entry-form attachments gate sa
   const settings = await page.context().newPage();
   await settings.goto("/settings");
   await settings
-    .getByRole("button", { name: "Toggle budget area Daily Life", exact: true })
+    .getByRole("button", {
+      name: "Toggle budget area Daily Expenses",
+      exact: true,
+    })
     .click();
   await settings
     .getByRole("switch", { name: "Require receipt for Groceries", exact: true })
@@ -429,7 +435,10 @@ test("free families see Premium information while ordinary Premium-family member
     .click();
   await expect(page.getByText("Budget areas", { exact: true })).toBeVisible();
   await page
-    .getByRole("button", { name: "Toggle budget area Daily Life", exact: true })
+    .getByRole("button", {
+      name: "Toggle budget area Daily Expenses",
+      exact: true,
+    })
     .click();
   await expect(
     page.getByRole("switch", {
@@ -696,7 +705,10 @@ test("reference dashboard has tall fields, editable category icons and restores 
     .getByRole("button", { name: "Family settings", exact: true })
     .click();
   await page
-    .getByRole("button", { name: "Toggle budget area Daily Life", exact: true })
+    .getByRole("button", {
+      name: "Toggle budget area Daily Expenses",
+      exact: true,
+    })
     .click();
   await page
     .getByRole("button", { name: /Change icon for / })
@@ -983,6 +995,7 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
     batch.set(db.doc(`families/${familyId}`), {
       name: "Polish family",
       dailyBudget: 30,
+      setup: { dailyAreaId: `${uid}-area`, dailyAreaSeeded: true },
       createdBy: uid,
       status: "active",
     });
@@ -1043,13 +1056,13 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
       .fill("EmulatorOnly123!");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     const overview = page.getByTestId("budget-overview-card");
-    await expect(overview.getByText("$190.00", { exact: true })).toBeVisible();
+    await expect(overview.getByText("$150.00", { exact: true })).toBeVisible();
     await expect(overview.getByText(/left, about| a day$/)).toHaveCount(0);
     await expect(
-      overview.getByText("$260.00 spent (29%)", { exact: true }),
+      overview.getByText("$300.00 spent (33%)", { exact: true }),
     ).toBeVisible();
     await expect(
-      overview.getByText("On track, $190.00 under pace", { exact: true }),
+      overview.getByText("On track, $150.00 under pace", { exact: true }),
     ).toBeVisible();
     await expect(overview.getByRole("progressbar")).toHaveCount(1);
     const progress = overview.getByRole("progressbar", {
@@ -1057,8 +1070,12 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
       exact: true,
     });
     expect(Number(await progress.getAttribute("aria-valuenow"))).toBeCloseTo(
-      (260 / 900) * 100,
+      (300 / 900) * 100,
       5,
+    );
+    // The archived area's refund belongs only to the consolidated total.
+    await expect(page.getByTestId("overall-financial-summary")).toContainText(
+      "$260.00",
     );
     await expect(page.getByTestId("month-progress-row")).toHaveCount(0);
     await expect(
@@ -1092,19 +1109,23 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
     for (const amount of ["+$100.00", "+$40.00", "+$10.00"])
       await expect(page.getByText(amount, { exact: true })).toBeVisible();
     await expect(page.getByTestId(`entry-metadata-${uid}-expense`)).toHaveText(
-      "مصروف المنزل · Today",
+      "Daily Expenses · Today",
     );
     await expect(page.getByTestId(`entry-metadata-${uid}-income`)).toHaveText(
-      "مصروف المنزل · Yesterday",
+      "Daily Expenses · Yesterday",
     );
     await expect(page.getByTestId(`entry-metadata-${uid}-refund`)).toHaveText(
       "Personal · Nov 11",
     );
     await page.getByRole("button", { name: "Add entry", exact: true }).click();
-    await expect(page.getByRole("alert")).toContainText("greater than zero");
+    await expect(
+      page.getByTestId("new-entry-card").getByRole("alert"),
+    ).toContainText("greater than zero");
     await page.getByPlaceholder("0.00").fill("0");
     await page.getByRole("button", { name: "Add entry", exact: true }).click();
-    await expect(page.getByRole("alert")).toContainText("greater than zero");
+    await expect(
+      page.getByTestId("new-entry-card").getByRole("alert"),
+    ).toContainText("greater than zero");
     expect(
       (await db.collection("entries").where("familyId", "==", familyId).get())
         .size,
@@ -1121,7 +1142,7 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
     await expect(page.getByText("Entry added", { exact: true })).toBeVisible();
     await expect(page.getByText("+$12.50", { exact: true })).toBeVisible();
     await expect(
-      overview.getByText("$260.00 spent (29%)", { exact: true }),
+      overview.getByText("$300.00 spent (33%)", { exact: true }),
     ).toBeVisible();
     await page.getByTestId("budget-overview-card").scrollIntoViewIfNeeded();
     await page.screenshot({
@@ -1152,6 +1173,10 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
     await db.doc(`entries/${uid}-expense`).update({ amount: 1000 });
     await page.reload();
     await expect(page.getByText("Over budget", { exact: true })).toBeVisible();
+    // Reassigning the refund to Daily Expenses now restores its daily allowance.
+    await db
+      .doc(`entries/${uid}-refund`)
+      .update({ budgetAreaId: `${uid}-area` });
     await db.doc(`entries/${uid}-expense`).update({ amount: 10 });
     await page.reload();
     await expect(

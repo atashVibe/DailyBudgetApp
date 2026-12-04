@@ -14,12 +14,12 @@ const steps = [
   {
     icon: "wallet-outline",
     title: "Set your family budget",
-    text: "Your family admin sets the daily budget and organizes budget areas and categories in Family settings. The dashboard shows spending and what is left.",
+    text: "Your family admin sets the Daily Expenses allowance and organizes budget areas and categories in Family settings. The dashboard also shows overall spending across all areas. Income is optional.",
   },
   {
     icon: "add-circle-outline",
     title: "Add your entries",
-    text: "Use New entry for expenses, income, refunds and cashback. Income and cashback leave your allowance unchanged. Refunds restore it.",
+    text: "Use New entry for expenses, income, refunds and cashback. Only Daily Expenses spending and refunds change your daily allowance. Other areas, income and cashback leave that allowance unchanged.",
   },
   {
     icon: "people-outline",

@@ -31,6 +31,8 @@ jobs:
         run: npx --yes firebase-tools@15.36.0 emulators:exec --project demo-dailybudget-receipts --only auth,firestore,storage "node --test tests/firestore.rules.test.mjs && npm --prefix functions run test:integration"
       - name: Install browser for account and invitation checks
         run: npx playwright install --with-deps chromium
+      - name: Verify independent daily allowance and optional income summaries
+        run: npm run test:finance:browser
       - name: Verify invitations, recurring expenses, identity protection and receipt/sign-in regressions
         run: npm run test:accounts:browser
       - name: Preserve emulator-only browser failure diagnostics

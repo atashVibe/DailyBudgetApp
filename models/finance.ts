@@ -9,6 +9,8 @@ export interface BudgetArea {
 
   isDefault: boolean;
 
+  isDailyExpenses?: boolean;
+
   isArchived: boolean;
 
   createdBy: string;
