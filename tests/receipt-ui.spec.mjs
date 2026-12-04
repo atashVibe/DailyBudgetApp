@@ -1141,9 +1141,12 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
     await page.getByRole("button", { name: "Add entry", exact: true }).click();
     await expect(page.getByText("Entry added", { exact: true })).toBeVisible();
     await expect(page.getByText("+$12.50", { exact: true })).toBeVisible();
-    await expect(
-      overview.getByText("$300.00 spent (33%)", { exact: true }),
-    ).toBeVisible();
+    await expect(overview.getByText("$150.00", { exact: true })).toBeVisible();
+    await expect(page.getByTestId("daily-budget-figures")).toContainText("$300.00");
+    expect(Number(await progress.getAttribute("aria-valuenow"))).toBeCloseTo(
+      (300 / 900) * 100,
+      5,
+    );
     await page.getByTestId("budget-overview-card").scrollIntoViewIfNeeded();
     await page.screenshot({
       path: test.info().outputPath("dashboard-overview-360.png"),
@@ -1185,13 +1188,14 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
         exact: true,
       }),
     ).toHaveAttribute("aria-valuenow", "0");
-    await expect(
-      page.getByText("-$30.00 spent (-3%)", { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByTestId("daily-budget-figures")).toContainText("-$30.00");
+    await expect(overview.getByText("$480.00", { exact: true })).toBeVisible();
     // An exact cent-level pace match must not turn amber due to binary rounding.
     await page.clock.setFixedTime(new Date("2026-11-07T12:00:00"));
     await db.doc(`families/${familyId}`).update({ dailyBudget: 1.01 });
-    await db.doc(`entries/${uid}-expense`).update({ amount: 7.07 });
+    await db
+      .doc(`entries/${uid}-expense`)
+      .update({ amount: 7.07, date: "2026-11-07" });
     await db.doc(`entries/${uid}-refund`).delete();
     await page.reload();
     await expect(
