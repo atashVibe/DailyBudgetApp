@@ -22,6 +22,7 @@ type Props = {
   tall?: boolean;
   accessibilityLabel?: string;
   floatingLabel?: string;
+  wrapLabel?: boolean;
 };
 
 export default function AppPicker({
@@ -32,6 +33,7 @@ export default function AppPicker({
   tall = false,
   accessibilityLabel,
   floatingLabel,
+  wrapLabel = false,
 }: Props) {
   const [focused, setFocused] = useState(false);
   const [open, setOpen] = useState(false);
@@ -48,12 +50,24 @@ export default function AppPicker({
           aria-expanded={open}
           disabled={disabled}
           onPress={() => setOpen(true)}
-          style={[compact.field, { opacity: disabled ? 0.55 : 1 }]}
+          style={[
+            compact.field,
+            wrapLabel && {
+              height: undefined,
+              minHeight: 50,
+              flexGrow: 1,
+              paddingBottom: 8,
+            },
+            { opacity: disabled ? 0.55 : 1 },
+          ]}
         >
           <Text pointerEvents="none" style={compact.floatingLabel}>
             {floatingLabel}
           </Text>
-          <Text numberOfLines={1} style={[compact.value, { flex: 1 }]}>
+          <Text
+            numberOfLines={wrapLabel ? undefined : 1}
+            style={[compact.value, { flex: 1 }]}
+          >
             {options.find((option) => option.value === selectedValue)?.label ||
               "Choose"}
           </Text>

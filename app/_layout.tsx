@@ -10,6 +10,7 @@ import "../services/googleAuth";
 import { useFonts } from "expo-font";
 import { View, ActivityIndicator } from "react-native";
 import { uiTokens } from "./components/common/dashboardStyles";
+import { BackNavigationProvider } from "../components/BackNavigation";
 
 export default function RootLayout() {
   useResumeConnection();
@@ -55,11 +56,13 @@ export default function RootLayout() {
       <Head>
         <title>{APP_NAME}</title>
       </Head>
-      <Stack screenOptions={{ headerShown: false, title: APP_NAME }}>
-        <Stack.Screen name="login" />
-        <Stack.Screen name="signup" />
-        <Stack.Screen name="(drawer)" />
-      </Stack>
+      <BackNavigationProvider>
+        <Stack screenOptions={{ headerShown: false, title: APP_NAME }}>
+          <Stack.Screen name="login" />
+          <Stack.Screen name="signup" />
+          <Stack.Screen name="(drawer)" />
+        </Stack>
+      </BackNavigationProvider>
 
       <StatusBar style="auto" />
     </>

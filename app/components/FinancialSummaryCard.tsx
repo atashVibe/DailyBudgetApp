@@ -12,6 +12,7 @@ import type { IncomeSource } from "../../services/incomePlan";
 import type { AllowancePlan } from "../../services/allowancePlan";
 import BudgetProgress from "./common/BudgetProgress";
 import InfoButton from "../../components/InfoButton";
+import { useBackDismiss } from "../../hooks/useBackDismiss";
 
 const money = (amount: number) =>
   new Intl.NumberFormat("en-US", {
@@ -40,6 +41,8 @@ export default function FinancialSummaryCard({
 }) {
   const [details, setDetails] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
+  useBackDismiss(details, () => setDetails(false));
+  useBackDismiss(showInfo, () => setShowInfo(false), { priority: 25 });
   const daily = yearly ? allowance.year : allowance.month;
   const summary = calculateFinancialSummary(
     entries,

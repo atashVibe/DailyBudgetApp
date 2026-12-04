@@ -1,10 +1,9 @@
 import { View } from "react-native";
-import Text from "./common/AppText";
+import RecurringInformation from "../../components/RecurringInformation";
 import FormLabel from "./common/FormLabel";
 import AppPicker from "./common/AppPicker";
 import AppTextInput from "./common/AppTextInput";
 import AppDateField from "./common/AppDateField";
-import { uiStyles } from "./common/dashboardStyles";
 import {
   recurrenceFrequencies,
   type RecurrenceSettings,
@@ -14,39 +13,58 @@ export default function RecurringExpenseFields({
   onChange,
   timeZone,
   disabled,
+  showInfo = true,
 }: {
   value: RecurrenceSettings;
   onChange: (value: RecurrenceSettings) => void;
   timeZone: string;
   disabled: boolean;
+  showInfo?: boolean;
 }) {
   return (
-    <View style={{ gap: 8, marginBottom: 16 }}>
-      <FormLabel>How often</FormLabel>
-      <AppPicker
-        accessibilityLabel="Repeat frequency"
-        disabled={disabled}
-        selectedValue={value.frequency}
-        onValueChange={(frequency) => onChange({ ...value, frequency })}
-        options={recurrenceFrequencies}
-      />
-      <FormLabel>For how long</FormLabel>
-      <AppPicker
-        accessibilityLabel="Repeat duration"
-        disabled={disabled}
-        selectedValue={value.endMode}
-        onValueChange={(endMode) =>
-          onChange({
-            ...value,
-            endMode: endMode as RecurrenceSettings["endMode"],
-          })
-        }
-        options={[
-          { label: "Until I stop it", value: "never" },
-          { label: "After a number of entries", value: "count" },
-          { label: "Until an end date", value: "date" },
-        ]}
-      />
+    <View style={{ gap: 8, marginBottom: 8 }}>
+      {showInfo ? <RecurringInformation timeZone={timeZone} showLabel /> : null}
+      <View
+        testID="recurring-dropdown-row"
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          gap: 8,
+          alignItems: "stretch",
+        }}
+      >
+        <View style={{ flex: 1, flexBasis: 140, minWidth: 140 }}>
+          <AppPicker
+            floatingLabel="How often"
+            wrapLabel
+            accessibilityLabel="Repeat frequency"
+            disabled={disabled}
+            selectedValue={value.frequency}
+            onValueChange={(frequency) => onChange({ ...value, frequency })}
+            options={recurrenceFrequencies}
+          />
+        </View>
+        <View style={{ flex: 1, flexBasis: 140, minWidth: 140 }}>
+          <AppPicker
+            floatingLabel="For how long"
+            wrapLabel
+            accessibilityLabel="Repeat duration"
+            disabled={disabled}
+            selectedValue={value.endMode}
+            onValueChange={(endMode) =>
+              onChange({
+                ...value,
+                endMode: endMode as RecurrenceSettings["endMode"],
+              })
+            }
+            options={[
+              { label: "Until I stop it", value: "never" },
+              { label: "After a number of entries", value: "count" },
+              { label: "Until an end date", value: "date" },
+            ]}
+          />
+        </View>
+      </View>
       {value.endMode === "count" ? (
         <View>
           <FormLabel>
@@ -78,12 +96,6 @@ export default function RecurringExpenseFields({
           />
         </View>
       ) : null}
-      <Text style={uiStyles.helper}>
-        Added automatically on due dates, even when the app is closed. Uses{" "}
-        {timeZone}. Future entries are not added to spending early. Due dates
-        are checked hourly. Receipt-required transactions wait for an
-        attachment.
-      </Text>
     </View>
   );
 }

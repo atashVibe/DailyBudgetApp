@@ -32,6 +32,8 @@ import AppTextInput from "./common/AppTextInput";
 import AmountInput from "./common/AmountInput";
 import FormLabel from "./common/FormLabel";
 import DashboardDisclosure from "../../components/DashboardDisclosure";
+import RecurringInformation from "../../components/RecurringInformation";
+import { useBackDismiss } from "../../hooks/useBackDismiss";
 import { compactDashboard as compact } from "../../components/compactDashboardStyles";
 import {
   dashboardStyles as ui,
@@ -144,6 +146,12 @@ export default function ExpenseEntryForm({
   const [existingReceiptId, setExistingReceiptId] = useState("");
   const [receiptsLoading, setReceiptsLoading] = useState(false);
   const [showPremiumInfo, setShowPremiumInfo] = useState(false);
+  useBackDismiss(showPremiumInfo, () => setShowPremiumInfo(false), {
+    priority: 25,
+  });
+  useBackDismiss(showDatePicker, () => setShowDatePicker(false), {
+    priority: 100,
+  });
   const [accessLoading, setAccessLoading] = useState(receiptsConfigured);
   const [saving, setSaving] = useState(false);
   const [choosing, setChoosing] = useState(false);
@@ -931,7 +939,11 @@ export default function ExpenseEntryForm({
         {!entryToEdit && ["expense", "income"].includes(transactionType) ? (
           <View style={{ marginBottom: 12 }}>
             <FormToggle
-              label="Recurring transaction"
+              label="Recurring"
+              accessibilityLabel="Recurring transaction"
+              labelAccessory={
+                <RecurringInformation timeZone={timeZone} entryHint />
+              }
               value={isRecurring || forcedRecurring}
               disabled={
                 saving || choosing || forcedRecurring || Boolean(draft.current)
@@ -952,11 +964,8 @@ export default function ExpenseEntryForm({
                   onChange={setRecurrence}
                   timeZone={timeZone}
                   disabled={saving}
+                  showInfo={false}
                 />
-                <Text style={ui.detail}>
-                  Start today or on a future date. Receipts can be attached to
-                  each entry after it is added.
-                </Text>
               </>
             ) : null}
           </View>

@@ -8,6 +8,7 @@ import {
   uiTokens as tokens,
 } from "./common/dashboardStyles";
 import ReceiptPanel from "../../components/ReceiptPanel";
+import { useBackDismiss } from "../../hooks/useBackDismiss";
 import AppScreen from "./common/AppScreen";
 import { getAllCategoriesForFamily } from "../../services/categories";
 import { getBudgetAreas } from "../../services/budgetAreas";
@@ -60,6 +61,15 @@ export default function RecentEntriesList({
   const [receiptTransactionId, setReceiptTransactionId] = useState<
     string | null
   >(null);
+  useBackDismiss(openEntry !== null, () => setOpenEntry(null), {
+    priority: 20,
+  });
+  useBackDismiss(visibleCount > 3, () => setVisibleCount(3));
+  useBackDismiss(
+    receiptTransactionId !== null,
+    () => setReceiptTransactionId(null),
+    { priority: 100 },
+  );
 
   useEffect(() => {
     if (!familyId) return;

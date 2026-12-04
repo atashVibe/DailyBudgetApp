@@ -314,9 +314,7 @@ test("free-family receipt viewers expose Premium details without enabling checko
   expect(
     (await db.doc(`receiptAccess/${owner.uid}`).get()).data()?.administrator,
   ).not.toBe(true);
-  await page
-    .getByRole("button", { name: "Back to family receipts", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Back", exact: true }).last().click();
   await expect(
     page.getByRole("button", {
       name: "Upgrade family to Premium",

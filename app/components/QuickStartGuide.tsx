@@ -67,6 +67,7 @@ export default function QuickStartGuide({
   const current = steps[step];
   return (
     <SettingsSheet
+      resetOnBlur={false}
       visible={visible}
       title="Welcome to Family Budget"
       subtitle={`Step ${step + 1} of ${steps.length}`}

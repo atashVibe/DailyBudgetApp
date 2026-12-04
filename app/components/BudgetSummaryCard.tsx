@@ -5,6 +5,7 @@ import Text from "./common/AppText";
 import BudgetProgress from "./common/BudgetProgress";
 import { dashboardStyles as ui, uiTokens as t } from "./common/dashboardStyles";
 import type { AllowancePeriod } from "../../services/allowancePlan";
+import { useBackDismiss } from "../../hooks/useBackDismiss";
 import { compactDashboard as compact } from "../../components/compactDashboardStyles";
 const money = (value: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
@@ -20,6 +21,7 @@ export default function BudgetSummaryCard({
   onPeriodChange: (yearly: boolean) => void;
 }) {
   const [showPeriods, setShowPeriods] = useState(false);
+  useBackDismiss(showPeriods, () => setShowPeriods(false), { priority: 40 });
   const status = !plan
     ? "Confirm tracking start in Report"
     : !plan.elapsedDays
@@ -79,7 +81,9 @@ export default function BudgetSummaryCard({
             { minHeight: 44, paddingHorizontal: 10, gap: 4, borderRadius: 10 },
           ]}
         >
-          <Text style={compact.value}>{yearly ? "This year" : "This month"}</Text>
+          <Text style={compact.value}>
+            {yearly ? "This year" : "This month"}
+          </Text>
           <Ionicons name="chevron-down" size={16} color={t.muted} />
         </Pressable>
       </View>

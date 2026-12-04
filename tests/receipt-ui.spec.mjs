@@ -463,7 +463,7 @@ test("free families see Premium information while ordinary Premium-family member
   ).toHaveCount(0);
 });
 
-test("long receipt filenames keep Remove inside a narrow form and dashboard Back confirms sign-out without losing a cancelled draft", async ({
+test("long receipt filenames fit a narrow form and Back preserves drafts without signing out", async ({
   page,
   baseURL,
 }) => {
@@ -519,10 +519,11 @@ test("long receipt filenames keep Remove inside a narrow form and dashboard Back
   await page.goBack();
   await expect(
     page.getByText("Sign out of Family Budget?", { exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Stay signed in", exact: true })
-    .click();
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Note and recurring", exact: true }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await openDashboardExtras(page);
   await expect(page.getByPlaceholder("0.00")).toHaveValue("8.50");
   await expect(page.getByPlaceholder("Optional note")).toHaveValue(
     "Keep this unsaved entry",
@@ -550,6 +551,13 @@ test("long receipt filenames keep Remove inside a narrow form and dashboard Back
     page.getByText("Sign out of Family Budget?", { exact: true }),
   ).toHaveCount(0);
   await page.goBack();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Sign out of Family Budget?", { exact: true }),
+  ).toHaveCount(0);
+  // Sign-out confirmation is reserved for the explicit menu action.
+  await page.getByRole("button", { name: "Show navigation menu" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   const signOutDialog = page.getByRole("dialog", {
     name: "Sign out confirmation",
     exact: true,

@@ -8,6 +8,7 @@ import AppTextInput from "../common/AppTextInput";
 import PrimaryButton from "../common/PrimaryButton";
 import SettingsSheet from "../common/SettingsSheet";
 import { uiStyles as s, uiTokens as t } from "../common/dashboardStyles";
+import { useBackDismiss } from "../../../hooks/useBackDismiss";
 type Props = {
   budgetAreas: BudgetArea[];
   newBudgetAreaName: string;
@@ -31,6 +32,7 @@ export default function BudgetAreasSection(p: Props) {
     [draft, setDraft] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  useBackDismiss(!collapsed, () => setCollapsed(true));
   useFocusEffect(
     useCallback(() => {
       setCollapsed(true);

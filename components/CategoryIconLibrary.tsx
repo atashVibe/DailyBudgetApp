@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Modal, Pressable, ScrollView, TextInput, View } from "react-native";
 import Text from "../app/components/common/AppText";
 import PrimaryButton from "../app/components/common/PrimaryButton";
+import { useBackDismiss } from "../hooks/useBackDismiss";
 const icons = Object.keys(Ionicons.glyphMap).filter((name) =>
   name.endsWith("-outline"),
 );
@@ -18,6 +19,7 @@ export default function CategoryIconLibrary({
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  useBackDismiss(visible, onClose, { priority: 100 });
   return (
     <Modal visible={visible} onRequestClose={onClose} animationType="slide">
       <View

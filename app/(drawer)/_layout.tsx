@@ -2,6 +2,9 @@ import {
   DrawerItem,
   DrawerItemList,
   DrawerContentScrollView,
+  DrawerToggleButton,
+  useDrawerStatus,
+  type DrawerContentComponentProps,
 } from "@react-navigation/drawer";
 import { useRouter, useSegments } from "expo-router";
 import { Drawer } from "expo-router/drawer";
@@ -19,6 +22,18 @@ import {
   uiTokens as tokens,
 } from "../components/common/dashboardStyles";
 import { auth, db } from "../../services/auth";
+import AppBackButton from "../../components/AppBackButton";
+import { useBackDismiss } from "../../hooks/useBackDismiss";
+
+function DrawerBackLayer({
+  navigation,
+}: {
+  navigation: DrawerContentComponentProps["navigation"];
+}) {
+  const open = useDrawerStatus() === "open";
+  useBackDismiss(open, () => navigation.closeDrawer(), { priority: 80 });
+  return null;
+}
 
 export default function DrawerLayout() {
   return (
@@ -109,7 +124,14 @@ function DrawerNavigation() {
   }
   return (
     <Drawer
+      backBehavior="history"
       screenOptions={{
+        headerLeft: () => (
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <AppBackButton />
+            <DrawerToggleButton tintColor={tokens.text} />
+          </View>
+        ),
         headerShown: true,
         headerStyle: { backgroundColor: tokens.card },
         headerTintColor: tokens.text,
@@ -133,6 +155,7 @@ function DrawerNavigation() {
             {...props}
             contentContainerStyle={{ flexGrow: 1 }}
           >
+            <DrawerBackLayer navigation={props.navigation} />
             <View style={{ padding: 16, gap: 12, marginBottom: 16 }}>
               <Text style={ui.heading} {...{ dir: "auto" }}>
                 {familyName}
