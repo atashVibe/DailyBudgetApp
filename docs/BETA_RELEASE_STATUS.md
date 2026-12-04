@@ -1,5 +1,14 @@
 # Family Budget beta completion — December 4, 2026
 
+## Current Android update
+
+The owner installed the first signed APK and reported that Google reused its
+previous account after app sign-out. Source `d1695ae` fixes both missing Google
+session cleanup on normal sign-out and account selection on explicit native login.
+Install the version-code-3 update linked in [Android beta instructions](ANDROID_BETA.md).
+This is pending fresh phone verification; the original APK's startup check did not
+test the Google account chooser. Other acceptance rows below remain open.
+
 The owner authorized completing the project. The existing finish-fast roadmap sets
 the next finish line at a stable private beta, with Android first. Apple-specific
 work and advanced reports remain deferred; no new payment activation is inferred.

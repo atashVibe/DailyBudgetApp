@@ -1,5 +1,23 @@
 # Family Budget Project Log
 
+## Android Google account selection — December 4, 2026
+
+Owner installed the signed beta and reported Google automatically reusing the
+previous account after sign-out. Normal SignOutConfirmation called Firebase only,
+while native login ignored its choose-account argument. Native explicit login
+now clears Google's selected account before prompting; normal and invitation
+sign-out share provider/Firebase cleanup. Failure to clear Google does not stop
+Firebase sign-out, while a later login refuses a silent cached fallback. Native
+cancellation is retryable without changing the app account. Same-user confirmation
+and ordinary persisted-session restoration remain separate.
+
+Seven stateful session regression tests, types, lint and diff checks pass. CI now
+runs these tests with the existing account/email checks. Preview version codes now
+increment automatically; source `d1695ae` is queued as version code 3 in existing
+Expo build `2c7c8d39-0fdc-4575-99ae-e642090acbba`, with signing credentials frozen.
+No Firebase backend/rules/provider deployment or financial rewrite is needed.
+See [current build and verification boundary](ANDROID_BETA.md).
+
 ## Android access, public guidance and recovery proof — December 4, 2026
 
 The owner completed Expo sign-in. Verified `atashvibe` and the existing project,
