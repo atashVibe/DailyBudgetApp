@@ -1,5 +1,20 @@
 # Cloud readiness — November 22, 2026
 
+## Verified follow-up — December 4, 2026
+
+Authenticated Firebase CLI inspection now verifies the existing STANDARD native
+`(default)` database and completed managed backups in `us-west2`. The newest listed
+snapshot was `2026-12-03T15:54:41.916848Z`, backup
+`20808750-dc09-48f6-9deb-e1db95d15b3c`, state `READY`. Older READY copies were also
+listed. The "actual backup copy unverified" statements below describe the November
+22 checkpoint and are superseded by this direct verification. An isolated restore,
+independent receipt-original recovery, effective IAM and delivered billing alerts
+still require their own evidence. No backup schedule or billing budget was recreated.
+
+The verified account-deletion API correction was deployed only to `receiptsApi`
+from source `9bb4561` after CI `47302764240` passed; both published entry points
+continue returning application JSON 401 to anonymous access/cleanup probes.
+
 ## Verified owner report
 
 The owner ran the read-only report from published commit `f706d86` in Google

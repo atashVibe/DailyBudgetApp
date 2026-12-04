@@ -17,7 +17,7 @@ export default function DeletionInfoScreen() {
         },
         {
           title: "What is removed and what may remain",
-          body: "Account deletion removes your Firebase sign-in, personal profile, and family-membership records. Shared budget history may remain for other family members with account attribution removed from your current families. Free-text notes are not automatically scrubbed of personal information. Tell support about personal information in notes or families you previously left so it can be reviewed for cleanup. Information other members copied, and provider-managed logs or backups, may remain as described in the Privacy Policy.",
+          body: "The current account-deletion flow removes your Firebase sign-in, personal profile, and family-membership records. Shared budget history may remain for other family members with account attribution removed from current and former families. Invitations addressed to your verified account email are also removed. Free-text notes are not automatically scrubbed of personal information; tell support about personal content that needs review or an unverified email address. Information other members copied, and provider-managed logs or backups, may remain as described in the Privacy Policy.",
         },
         {
           title: "Shared family receipt files",

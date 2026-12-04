@@ -1,5 +1,20 @@
 # DailyBudget Project Log
 
+## Firebase connected and attribution cleanup deployed — December 4, 2026
+
+Owner completed Firebase sign-in. Verified access to `dailybudget-35c26` and its
+three registered apps, repaired an incomplete Firebase npm cache without changing
+credentials, and verified CLI 15.38.1. Six focused local emulator tests and full CI
+`47302764240` passed for `9bb4561`. Dry-run validation passed after preserving only
+the three existing non-secret SMTP settings in an ignored local dotenv file.
+Deployed only `receiptsApi(us-west1)` successfully; no password secret, rules,
+indexes or other Function were changed. Both published API entry points reject
+anonymous access/cleanup requests with JSON 401; no production account was deleted.
+PR #33 merged as `3469229`. Public privacy/deletion guidance now follows the deployed
+behavior and dates only the changed policy. READY managed Firestore backup copies
+were directly verified; isolated restore and independent original-file recovery
+remain separate checks. Expo sign-in was requested for the signed Android build.
+
 ## Beta completion audit and former-family attribution cleanup — December 4, 2026
 
 The owner gave full authorization to finish the project, using the existing stable

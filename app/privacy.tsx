@@ -5,6 +5,7 @@ export default function PrivacyScreen() {
     <PublicInfoPage
       title="Privacy policy"
       dated
+      updatedDate="December 4, 2026"
       introduction="Family Budget helps you track spending and manage a shared family budget. This policy explains the information used by the app and how to contact us about it."
       sections={[
         {
@@ -29,7 +30,7 @@ export default function PrivacyScreen() {
         },
         {
           title: "Retention and deletion",
-          body: "Account and budget records are kept while needed to provide your budget and until they are deleted. Deleting your account removes your sign-in, profile, and membership records. Shared family history can remain for other members with your account attribution removed from families you currently belong to; notes are not automatically scrubbed of personal information. When you are the only member of a family, its budget data is deleted too. Attribution in a family you previously left may need additional cleanup: contact support. Provider-managed logs, backups, and support emails may remain under the providers’ retention policies or where required by law. We do not promise immediate removal from every provider backup.",
+          body: "Account and budget records are kept while needed to provide your budget and until they are deleted. Deleting your account through the current app removes your sign-in, profile, and membership records. Shared family history can remain for other members with your account attribution removed from current and former families. Notes are not automatically scrubbed of personal information. Invitations addressed to your verified account email are also removed; contact support if ownership of an unverified address needs review. When you are the only member of a family, its budget data is deleted too. Provider-managed logs, backups, and support emails may remain under the providers’ retention policies or where required by law. We do not promise immediate removal from every provider backup.",
         },
         {
           title: "Family receipt originals",

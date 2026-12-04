@@ -10,6 +10,7 @@ type Props = {
   introduction: string;
   sections: { title: string; body: string }[];
   dated?: boolean;
+  updatedDate?: string;
   children?: ReactNode;
 };
 
@@ -18,6 +19,7 @@ export default function PublicInfoPage({
   introduction,
   sections,
   dated,
+  updatedDate = "November 30, 2026",
   children,
 }: Props) {
   return (
@@ -29,9 +31,7 @@ export default function PublicInfoPage({
         <Text accessibilityRole="header" style={styles.title}>
           {title}
         </Text>
-        {dated && (
-          <Text style={styles.date}>Last updated: November 30, 2026</Text>
-        )}
+        {dated && <Text style={styles.date}>Last updated: {updatedDate}</Text>}
         <Text selectable style={styles.body}>
           {introduction}
         </Text>
