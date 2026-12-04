@@ -936,8 +936,11 @@ test("members can use searchable Help but cannot open admin setup or change fami
     .click();
   await expect(
     page.getByText(
-      /Only expenses and refunds assigned to Daily Expenses change this plan/,
+      /Both month and year views show allowance earned through today, never before tracking began/,
     ),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Other areas, income and cashback do not change allowance/),
   ).toBeVisible();
   await page
     .getByRole("textbox", { name: "Search help", exact: true })
