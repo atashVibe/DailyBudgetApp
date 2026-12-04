@@ -9,6 +9,7 @@ import { auth, db } from "./auth";
 import { QUICK_START_VERSION } from "./quickStart";
 import { ensureDailyExpensesArea } from "./budgetAreas";
 import { moneyAmount, type IncomeSource } from "./incomePlan";
+import { localDate, validBudgetDate } from "./budgetPeriods";
 export { moneyAmount } from "./incomePlan";
 export type { IncomeSource } from "./incomePlan";
 
@@ -16,11 +17,21 @@ export type FamilySetupPlan = {
   dailyBudget: number;
   incomeSources: IncomeSource[];
   businessName: string | null;
+  trackingStartDate?: string;
+  expectedTrackingStartDate?: string | null;
 };
 
 export async function saveFamilySetup(familyId: string, plan: FamilySetupPlan) {
   const userId = auth.currentUser?.uid;
   if (!userId) throw new Error("Sign in to set up your family.");
+  if (
+    plan.trackingStartDate !== undefined &&
+    (!validBudgetDate(plan.trackingStartDate) ||
+      plan.trackingStartDate > localDate())
+  )
+    throw new Error(
+      "Choose a valid budget tracking start date, today or earlier.",
+    );
   if (moneyAmount(String(plan.dailyBudget)) === null)
     throw new Error(
       "Enter a daily budget greater than zero, with up to two decimal places.",
@@ -73,6 +84,18 @@ export async function saveFamilySetup(familyId: string, plan: FamilySetupPlan) {
     if (area?.exists() && area.data().familyId !== familyId)
       throw new Error("This budget area does not belong to your family.");
     const dailyAreaId = family.data().setup?.dailyAreaId as string | undefined;
+    if (plan.trackingStartDate !== undefined) {
+      const stored = family.data().budgetTrackingStartDate;
+      const current = validBudgetDate(stored) ? stored : null;
+      if (
+        current !== (plan.expectedTrackingStartDate ?? null) &&
+        current !== plan.trackingStartDate
+      )
+        throw Object.assign(
+          new Error("The start date changed. Reload setup before saving."),
+          { code: "app/tracking-start-changed" },
+        );
+    }
 
     if (businessName) {
       if (area?.exists()) tx.update(areaRef, { name: businessName });
@@ -99,6 +122,9 @@ export async function saveFamilySetup(familyId: string, plan: FamilySetupPlan) {
     }
     tx.update(familyRef, {
       dailyBudget: plan.dailyBudget,
+      ...(plan.trackingStartDate !== undefined
+        ? { budgetTrackingStartDate: plan.trackingStartDate }
+        : {}),
       setup: {
         ...family.data().setup,
         version: 1,
@@ -115,6 +141,47 @@ export async function saveFamilySetup(familyId: string, plan: FamilySetupPlan) {
     tx.update(doc(db, "users", userId), {
       quickStartVersion: QUICK_START_VERSION,
     });
+  });
+}
+
+export async function saveBudgetTrackingStart(
+  familyId: string,
+  value: string,
+  expected: string | null,
+) {
+  if (!validBudgetDate(value) || value > localDate())
+    throw new Error("Choose a valid date, today or earlier.");
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error("Sign in to confirm the budget start.");
+  await runTransaction(db, async (tx) => {
+    const ref = doc(db, "families", familyId);
+    const [family, member, profile] = await Promise.all([
+      tx.get(ref),
+      tx.get(doc(db, "familyMembers", `${familyId}_${uid}`)),
+      tx.get(doc(db, "users", uid)),
+    ]);
+    if (
+      auth.currentUser?.uid !== uid ||
+      family.data()?.status !== "active" ||
+      member.data()?.status !== "active" ||
+      member.data()?.role !== "admin" ||
+      profile.data()?.activeFamilyId !== familyId
+    )
+      throw new Error(
+        "Only a current family admin can change the tracking start date.",
+      );
+    const current = family.data()?.budgetTrackingStartDate;
+    if (
+      (validBudgetDate(current) ? current : null) !== expected &&
+      current !== value
+    )
+      throw Object.assign(
+        new Error(
+          "The start date changed. Cancel and review it before saving again.",
+        ),
+        { code: "app/tracking-start-changed" },
+      );
+    tx.update(ref, { budgetTrackingStartDate: value });
   });
 }
 

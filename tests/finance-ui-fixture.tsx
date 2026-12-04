@@ -6,10 +6,11 @@ import FinancialSummaryCard from "../app/components/FinancialSummaryCard";
 import PrimaryButton from "../app/components/common/PrimaryButton";
 import {
   calculateDailyExpensesTotals,
-  calculateFinancialSummary,
   type ReportEntry,
 } from "../services/reports";
 import type { IncomeSource } from "../services/incomePlan";
+import { calculateAllowancePlan } from "../services/allowancePlan";
+import AmountInput from "../app/components/common/AmountInput";
 
 const now = new Date(2026, 3, 1, 12);
 const areas = [
@@ -33,12 +34,28 @@ const example: ReportEntry[] = [
   },
 ];
 function FinanceFixture() {
+  const [yearly, setYearly] = useState(false);
+  const [trackingStart, setTrackingStart] = useState<string | null>(
+    "2026-04-01",
+  );
+  const [amount, setAmount] = useState("");
   const [sources, setSources] = useState<IncomeSource[]>([
     { name: "Salary", monthlyAmount: 5000 },
   ]);
   const [entries, setEntries] = useState(example);
-  const daily = calculateDailyExpensesTotals(entries, "daily", now);
-  const overall = calculateFinancialSummary(entries, areas, sources, 2026, 3);
+  const daily = calculateDailyExpensesTotals(
+    entries,
+    "daily",
+    now,
+    trackingStart,
+  );
+  const allowance = calculateAllowancePlan(
+    30,
+    daily.spentThisMonth,
+    daily.spentThisYear,
+    now,
+    trackingStart,
+  );
   return (
     <View
       style={{
@@ -50,18 +67,33 @@ function FinanceFixture() {
       }}
     >
       <BudgetSummaryCard
-        dailyBudget={30}
-        {...daily}
-        now={now}
-        fundsExhausted={overall.warning === "critical"}
+        plan={yearly ? allowance.year : allowance.month}
+        yearly={yearly}
+        onPeriodChange={setYearly}
       />
+      <View testID="new-entry-card" style={{ marginBottom: 16 }}>
+        <AmountInput value={amount} onChange={setAmount} />
+      </View>
+      <View testID="recent-entries-card">
+        <PrimaryButton title="Existing recent entries" onPress={() => {}} />
+      </View>
       <FinancialSummaryCard
         entries={entries}
         areas={areas}
         incomeSources={sources}
         now={now}
+        yearly={yearly}
+        allowance={allowance}
       />
       <View testID="fixture-controls">
+        <PrimaryButton
+          title="Unconfirmed start"
+          onPress={() => setTrackingStart(null)}
+        />
+        <PrimaryButton
+          title="Confirm example start"
+          onPress={() => setTrackingStart("2026-04-01")}
+        />
         <PrimaryButton title="No income" onPress={() => setSources([])} />
         <PrimaryButton
           title="Set income"

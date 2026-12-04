@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 import Text from "./common/AppText";
 import PrimaryButton from "./common/PrimaryButton";
@@ -8,6 +8,9 @@ import {
   type ReportEntry,
 } from "../../services/reports";
 import type { IncomeSource } from "../../services/incomePlan";
+import type { AllowancePlan } from "../../services/allowancePlan";
+import BudgetProgress from "./common/BudgetProgress";
+import InfoButton from "../../components/InfoButton";
 
 const money = (amount: number) =>
   new Intl.NumberFormat("en-US", {
@@ -20,13 +23,21 @@ export default function FinancialSummaryCard({
   areas,
   incomeSources,
   now = new Date(),
+  yearly,
+  allowance,
+  trackingSettings,
 }: {
   entries: ReportEntry[];
   areas: { id: string; name: string }[];
   incomeSources: IncomeSource[];
   now?: Date;
+  yearly: boolean;
+  allowance: AllowancePlan;
+  trackingSettings?: ReactNode;
 }) {
-  const [yearly, setYearly] = useState(false);
+  const [details, setDetails] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
+  const daily = yearly ? allowance.year : allowance.month;
   const summary = calculateFinancialSummary(
     entries,
     areas,
@@ -48,12 +59,52 @@ export default function FinancialSummaryCard({
         <Text style={[ui.detail, { flex: 1 }]}>
           {yearly ? "This year" : "This month"} · All budget areas
         </Text>
-        <PrimaryButton
-          title={yearly ? "Show monthly finances" : "Show yearly finances"}
-          variant="text"
-          onPress={() => setYearly(!yearly)}
-        />
       </View>
+      <View testID="daily-budget-figures" style={{ marginTop: 12, gap: 6 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Text style={ui.detail}>Daily Expenses plan</Text>
+          <InfoButton
+            label="Spending calculation"
+            expanded={showInfo}
+            onPress={() => setShowInfo(!showInfo)}
+          />
+        </View>
+        {showInfo && (
+          <Text style={ui.detail}>
+            Monthly allowance is earned through today and resets each month.
+            Yearly allowance is also earned through today. Both start no earlier
+            than your confirmed tracking date, less Daily Expenses net of
+            refunds. The bar uses the full active period budget; Today marks
+            elapsed tracking days. Income and cashback do not change allowance.
+          </Text>
+        )}
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          {[
+            ["Budget", daily?.budget],
+            ["Spent", daily?.spending],
+            ["Daily Budget", allowance.dailyBudget],
+          ].map(([label, value]) => (
+            <View key={String(label)} style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <Text style={ui.detail}>{label}</Text>
+              <Text
+                style={{
+                  fontSize: 15,
+                  fontVariant: ["tabular-nums"],
+                  flexShrink: 1,
+                }}
+              >
+                {value == null ? "Not Set" : money(Number(value))}
+              </Text>
+            </View>
+          ))}
+        </View>
+        {daily && (
+          <Text style={ui.detail}>
+            {daily.start} – {daily.end}
+          </Text>
+        )}
+      </View>
+      {trackingSettings}
       {(
         [
           ["Total income", summary.totalIncome],
@@ -146,6 +197,56 @@ export default function FinancialSummaryCard({
         included. Daily Expenses allowance and rollover are calculated
         separately.
       </Text>
+      <PrimaryButton
+        title="Details"
+        accessibilityLabel="Budget details"
+        accessibilityState={{ expanded: details }}
+        variant="text"
+        onPress={() => setDetails(!details)}
+      />
+      {details && (
+        <View style={{ gap: 14, marginTop: 8 }}>
+          {allowance.month && (
+            <View testID="month-progress-row">
+              <View style={ui.progressRow}>
+                <Text style={ui.progressTitle}>Month progress</Text>
+                <Text style={ui.detail}>
+                  {allowance.month.elapsedDays} of {allowance.month.days} days (
+                  {allowance.month.timePercent.toFixed(0)}%)
+                </Text>
+              </View>
+              <BudgetProgress
+                value={allowance.month.timePercent}
+                label="Month progress"
+              />
+            </View>
+          )}
+          {!yearly && allowance.year && (
+            <View testID="yearly-spending-row">
+              <View style={ui.progressRow}>
+                <Text style={ui.progressTitle}>Yearly spending</Text>
+                <Text
+                  style={[ui.detail, { flexShrink: 1, textAlign: "right" }]}
+                >
+                  {money(allowance.year.spending)} /{" "}
+                  {money(allowance.year.budget)} (
+                  {allowance.year.usedPercent.toFixed(0)}%)
+                </Text>
+              </View>
+              <BudgetProgress
+                value={allowance.year.progressPercent}
+                label="Yearly budget used"
+              />
+            </View>
+          )}
+          {!yearly && daily && daily.recoveryDays > 0 && (
+            <Text style={[ui.detail, { color: t.dangerText }]}>
+              Recovery plan: No extra spending for {daily.recoveryDays} day
+              {daily.recoveryDays === 1 ? "" : "s"}.
+            </Text>
+          )}
+        </View>
+      )}
     </View>
   );
 }

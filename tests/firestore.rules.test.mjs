@@ -160,6 +160,30 @@ before(async () => {
   });
 });
 
+test("only the current family admin can confirm or change its tracking start without rewriting history", async () => {
+  const admin = signedIn("admin-a", "admin-a@example.com");
+  const member = signedIn("member-a", "member-a@example.com");
+  const outsider = signedIn("admin-b", "admin-b@example.com");
+  await assertSucceeds(
+    updateDoc(doc(admin, "families", "family-a"), {
+      budgetTrackingStartDate: "2026-07-10",
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(member, "families", "family-a"), {
+      budgetTrackingStartDate: "2026-01-01",
+    }),
+  );
+  await assertFails(
+    updateDoc(doc(outsider, "families", "family-a"), {
+      budgetTrackingStartDate: "2026-01-01",
+    }),
+  );
+  const family = await getDoc(doc(admin, "families", "family-a"));
+  if (family.data().budgetTrackingStartDate !== "2026-07-10")
+    throw new Error("Tracking date was not preserved");
+});
+
 after(async () => {
   await testEnv?.cleanup();
 });

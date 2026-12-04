@@ -86,14 +86,68 @@ try {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`http://127.0.0.1:${server.address().port}`);
-  const daily = page.getByTestId("daily-expenses-today");
+  const daily = page.getByTestId("budget-overview-card");
   const overall = page.getByTestId("overall-financial-summary");
-  await expect(daily).toContainText("Remaining daily allowance: $18.00");
+  await expect(daily).toContainText("$18.00");
   await expect(overall).toContainText("$5,000.00");
   await expect(overall).toContainText("$512.00");
   await expect(overall).toContainText("$4,488.00");
+  for (const removed of [
+    "Independent spending plan",
+    "Daily allowance:",
+    "Spent today:",
+    "Remaining daily allowance:",
+    "Accumulated allowance",
+    " spent (",
+  ])
+    await expect(daily).not.toContainText(removed);
+  await expect(daily.getByRole("progressbar")).toHaveCount(1);
+  await expect(daily.getByTestId("budget-time-indicator")).toHaveAttribute(
+    "aria-label",
+    /3.3%/,
+  );
+  const order = [
+    daily,
+    page.getByTestId("new-entry-card"),
+    page.getByTestId("recent-entries-card"),
+    overall,
+  ];
+  const boxes = await Promise.all(order.map((item) => item.boundingBox()));
+  for (let index = 1; index < boxes.length; index++)
+    assert.ok(boxes[index].y >= boxes[index - 1].y + boxes[index - 1].height);
+  assert.ok(
+    (await daily.getByTestId("spending-status").boundingBox()).y >
+      (await daily.getByRole("progressbar").boundingBox()).y,
+  );
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 1000 });
+    const input = page.getByRole("textbox", {
+      name: "Entry amount",
+      exact: true,
+    });
+    for (const value of [
+      "1234567890.12",
+      "123456789012345678901234567890.12",
+      "9".repeat(120),
+    ]) {
+      await input.fill(value);
+      assert.equal(await input.inputValue(), value);
+      await expect
+        .poll(() =>
+          input.evaluate(
+            (element) =>
+              element.scrollWidth <= element.clientWidth + 1 &&
+              element.scrollHeight <= element.clientHeight + 1,
+          ),
+        )
+        .toBe(true);
+      await input.blur();
+      assert.equal(
+        await input.inputValue(),
+        value.includes(".") ? value : value + ".00",
+      );
+    }
+    await input.fill("");
     assert.ok(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -106,16 +160,17 @@ try {
     });
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  const yearly = page.getByRole("button", {
-    name: "Show yearly finances",
+  const period = page.getByRole("button", {
+    name: "Budget period",
     exact: true,
   });
-  await yearly.focus();
+  await period.focus();
   await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "This year", exact: true }).click();
   await expect(overall).toContainText("$60,000.00");
-  await page
-    .getByRole("button", { name: "Show monthly finances", exact: true })
-    .click();
+  await expect(daily).toContainText("$18.00");
+  await period.click();
+  await page.getByRole("button", { name: "This month", exact: true }).click();
   await page.getByRole("button", { name: "No income", exact: true }).click();
   await expect(overall.getByText("Not Set", { exact: true })).toHaveCount(2);
   await expect(overall.getByRole("alert")).toHaveCount(0);
@@ -137,10 +192,8 @@ try {
     .getByRole("button", { name: "Exhaust income", exact: true })
     .click();
   await expect(overall.getByRole("alert")).toContainText("Critical");
-  await expect(page.getByTestId("budget-overview-card")).toContainText(
-    "not available money",
-  );
-  await expect(daily).toContainText("Remaining daily allowance: $18.00");
+  await expect(daily.getByRole("alert")).toHaveCount(0);
+  await expect(daily).toContainText("$18.00");
   await page.screenshot({
     path: path.join(output, "exhausted-390.png"),
     fullPage: true,
@@ -149,16 +202,26 @@ try {
     .getByRole("button", { name: "Edit custom expense", exact: true })
     .click();
   await expect(overall).toContainText("$100,012.00");
-  await expect(daily).toContainText("Remaining daily allowance: $18.00");
+  await expect(daily).toContainText("$18.00");
   await page
     .getByRole("button", { name: "Reassign custom expense", exact: true })
     .click();
-  await expect(daily).toContainText("Remaining daily allowance: -$99,982.00");
+  await expect(daily).toContainText("-$99,982.00");
   await page
     .getByRole("button", { name: "Delete custom expense", exact: true })
     .click();
-  await expect(daily).toContainText("Remaining daily allowance: $18.00");
+  await expect(daily).toContainText("$18.00");
   await expect(overall).toContainText("$4,988.00");
+  await page
+    .getByRole("button", { name: "Unconfirmed start", exact: true })
+    .click();
+  await expect(daily).toContainText("Not Set");
+  await expect(daily).not.toContainText("$18.00");
+  await expect(overall).toContainText("$4,988.00");
+  await page
+    .getByRole("button", { name: "Confirm example start", exact: true })
+    .click();
+  await expect(daily).toContainText("$18.00");
   assert.deepEqual(
     errors,
     [],

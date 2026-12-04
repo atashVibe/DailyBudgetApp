@@ -10,9 +10,20 @@ export function calculateDailyExpensesTotals(
   entries: ReportEntry[],
   dailyAreaId: string | null,
   today = new Date(),
+  trackingStart?: string | null,
 ) {
   const dailyEntries = dailyAreaId
-    ? entries.filter((entry) => entry.budgetAreaId === dailyAreaId)
+    ? entries.filter(
+        (entry) =>
+          entry.budgetAreaId === dailyAreaId &&
+          (trackingStart === undefined ||
+            (validBudgetDate(trackingStart) &&
+              Boolean(
+                entry.date &&
+                entry.date >= trackingStart &&
+                entry.date <= localDate(today),
+              ))),
+      )
     : [];
   const todayEntries = dailyEntries.filter((entry) => {
     const date = entry.date ? new Date(entry.date + "T00:00:00") : null;
@@ -186,3 +197,4 @@ export const calculateEntryImpact = (entry: ReportEntry) => {
       return 0;
   }
 };
+import { localDate, validBudgetDate } from "./budgetPeriods.ts";

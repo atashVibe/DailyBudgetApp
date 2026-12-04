@@ -995,6 +995,7 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
     batch.set(db.doc(`families/${familyId}`), {
       name: "Polish family",
       dailyBudget: 30,
+      budgetTrackingStartDate: "2026-01-01",
       setup: { dailyAreaId: `${uid}-area`, dailyAreaSeeded: true },
       createdBy: uid,
       status: "active",
@@ -1058,9 +1059,8 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
     const overview = page.getByTestId("budget-overview-card");
     await expect(overview.getByText("$150.00", { exact: true })).toBeVisible();
     await expect(overview.getByText(/left, about| a day$/)).toHaveCount(0);
-    await expect(
-      overview.getByText("$300.00 spent (33%)", { exact: true }),
-    ).toBeVisible();
+    await expect(overview.getByText(/spent \(/)).toHaveCount(0);
+    await expect(page.getByTestId("daily-budget-figures")).toContainText("$300.00");
     await expect(
       overview.getByText("On track, $150.00 under pace", { exact: true }),
     ).toBeVisible();

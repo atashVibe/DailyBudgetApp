@@ -17,6 +17,8 @@ import FormLabel from "./components/common/FormLabel";
 import FormToggle from "./components/common/FormToggle";
 import PrimaryButton from "./components/common/PrimaryButton";
 import LoadingSpinner from "./components/common/LoadingSpinner";
+import AppDateField from "./components/common/AppDateField";
+import { localDate, validBudgetDate } from "../services/budgetPeriods";
 import {
   uiStyles as ui,
   uiTokens as t,
@@ -40,6 +42,10 @@ export default function AdminSetupScreen() {
   const [includeIncome, setIncludeIncome] = useState(false);
   const [sources, setSources] = useState<Source[]>([{ name: "", amount: "" }]);
   const [dailyBudget, setDailyBudget] = useState("30");
+  const [trackingStartDate, setTrackingStartDate] = useState(localDate);
+  const [trackingStartBeforeEdit, setTrackingStartBeforeEdit] = useState<
+    string | null
+  >(null);
   const [useBusiness, setUseBusiness] = useState(false);
   const [businessName, setBusinessName] = useState("");
   const [existingBusiness, setExistingBusiness] = useState(false);
@@ -110,6 +116,16 @@ export default function AdminSetupScreen() {
         );
         setIncludeIncome(income.length > 0);
         setDailyBudget(String(data.dailyBudget ?? 30));
+        setTrackingStartDate(
+          validBudgetDate(data.budgetTrackingStartDate)
+            ? data.budgetTrackingStartDate
+            : localDate(),
+        );
+        setTrackingStartBeforeEdit(
+          validBudgetDate(data.budgetTrackingStartDate)
+            ? data.budgetTrackingStartDate
+            : null,
+        );
         setUseBusiness(Boolean(setup.useBusiness));
         setBusinessName(areaName);
         setExistingBusiness(Boolean(areaName));
@@ -151,6 +167,11 @@ export default function AdminSetupScreen() {
       setError(
         "Enter a daily budget greater than zero, with up to two decimal places.",
       );
+    else if (
+      step === 1 &&
+      (!validBudgetDate(trackingStartDate) || trackingStartDate > localDate())
+    )
+      setError("Choose a valid budget tracking start date, today or earlier.");
     else if (step === 2 && !businessValid)
       setError("Enter the name of your business.");
     else changeStep(step + 1);
@@ -164,7 +185,13 @@ export default function AdminSetupScreen() {
       if (later) {
         if (!completed) await deferFamilySetup(familyId);
       } else {
-        if (!incomeValid || dailyAmount === null || !businessValid) {
+        if (
+          !incomeValid ||
+          dailyAmount === null ||
+          !businessValid ||
+          !validBudgetDate(trackingStartDate) ||
+          trackingStartDate > localDate()
+        ) {
           setError(
             "Check your income, daily budget and business answers before saving.",
           );
@@ -172,6 +199,8 @@ export default function AdminSetupScreen() {
         }
         await saveFamilySetup(familyId, {
           dailyBudget: dailyAmount,
+          trackingStartDate,
+          expectedTrackingStartDate: trackingStartBeforeEdit,
           incomeSources: includeIncome
             ? sources.map((source) => ({
                 name: source.name.trim(),
@@ -330,9 +359,19 @@ export default function AdminSetupScreen() {
             keyboardType="decimal-pad"
           />
           <Text style={ui.helper}>
-            Your allowance grows by this amount each day. Monthly status uses
-            the whole month’s budget; yearly status uses the whole year’s
-            budget.
+            Allowance grows by this amount each day, starting on the date below.
+          </Text>
+          <FormLabel>Budget tracking start date</FormLabel>
+          <AppDateField
+            label="Budget tracking start date"
+            value={trackingStartDate}
+            onChange={setTrackingStartDate}
+            disabled={busy}
+            maximumDate={new Date()}
+          />
+          <Text style={ui.helper}>
+            Choose the actual date your family started tracking its allowance.
+            Confirm it when you finish setup.
           </Text>
         </>
       )}
@@ -397,6 +436,9 @@ export default function AdminSetupScreen() {
             ))}
           <Text style={ui.body}>
             Daily family budget: ${dailyAmount?.toFixed(2)}
+          </Text>
+          <Text style={ui.body}>
+            Budget tracking start: {trackingStartDate}
           </Text>
           <Text style={ui.body}>
             Business: {useBusiness ? businessName : "Daily expenses only"}

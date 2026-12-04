@@ -21,7 +21,6 @@ import PrimaryButton from "../components/common/PrimaryButton";
 import { auth, db } from "../../services/auth";
 import {
   calculateDailyExpensesTotals,
-  calculateFinancialSummary,
   type ReportEntry,
 } from "../../services/reports";
 import BudgetSummaryCard from "../components/BudgetSummaryCard";
@@ -39,6 +38,9 @@ import {
 } from "../components/common/dashboardStyles";
 import ExpenseEntryForm from "../components/ExpenseEntryForm";
 import RecentEntriesList from "../components/RecentEntriesList";
+import { calculateAllowancePlan } from "../../services/allowancePlan";
+import { validBudgetDate } from "../../services/budgetPeriods";
+import BudgetTrackingSection from "../components/BudgetTrackingSection";
 
 type Entry = {
   id: string;
@@ -88,6 +90,10 @@ export default function DashboardScreen() {
     }
   }, []);
   const [dailyBudget, setDailyBudget] = useState(30);
+  const [trackingStartDate, setTrackingStartDate] = useState<string | null>(
+    null,
+  );
+  const [yearly, setYearly] = useState(false);
   const [dailyAreaId, setDailyAreaId] = useState<string | null>(null);
   const [budgetAreas, setBudgetAreas] = useState<BudgetArea[]>([]);
   const [incomeSources, setIncomeSources] = useState<IncomeSource[]>([]);
@@ -100,13 +106,14 @@ export default function DashboardScreen() {
     reportEntries,
     dailyAreaId,
     now,
+    trackingStartDate,
   );
-  const overall = calculateFinancialSummary(
-    reportEntries,
-    budgetAreas,
-    incomeSources,
-    now.getFullYear(),
-    now.getMonth(),
+  const allowance = calculateAllowancePlan(
+    dailyBudget,
+    dailyTotals.spentThisMonth,
+    dailyTotals.spentThisYear,
+    now,
+    trackingStartDate,
   );
   const handleEntrySaved = () => {
     setRefreshSignal((prev) => prev + 1);
@@ -205,6 +212,11 @@ export default function DashboardScreen() {
           setDailyAreaId(resolvedDailyId);
           setBudgetAreas(areas);
           setIncomeSources(familySnap.data().setup?.incomeSources || []);
+          setTrackingStartDate(
+            validBudgetDate(familySnap.data().budgetTrackingStartDate)
+              ? familySnap.data().budgetTrackingStartDate
+              : null,
+          );
           setNow(new Date());
           const email = user.email?.trim() ?? "";
           const hasApplePrivateEmail = email
@@ -278,6 +290,11 @@ export default function DashboardScreen() {
         if (!snapshot.exists()) return;
         setIncomeSources(snapshot.data().setup?.incomeSources || []);
         setDailyBudget(Number(snapshot.data().dailyBudget ?? 30));
+        setTrackingStartDate(
+          validBudgetDate(snapshot.data().budgetTrackingStartDate)
+            ? snapshot.data().budgetTrackingStartDate
+            : null,
+        );
         if (snapshot.data().setup?.dailyAreaId)
           setDailyAreaId(snapshot.data().setup.dailyAreaId);
       },
@@ -389,18 +406,9 @@ export default function DashboardScreen() {
       {entriesLoaded && entriesFamily.current === familyId && !entriesError ? (
         <>
           <BudgetSummaryCard
-            dailyBudget={dailyBudget}
-            spentThisMonth={dailyTotals.spentThisMonth}
-            spentThisYear={dailyTotals.spentThisYear}
-            spentToday={dailyTotals.spentToday}
-            fundsExhausted={overall.warning === "critical"}
-            now={now}
-          />
-          <FinancialSummaryCard
-            entries={reportEntries}
-            areas={budgetAreas}
-            incomeSources={incomeSources}
-            now={now}
+            plan={yearly ? allowance.year : allowance.month}
+            yearly={yearly}
+            onPeriodChange={setYearly}
           />
         </>
       ) : !entriesError ? (
@@ -455,6 +463,27 @@ export default function DashboardScreen() {
           />
         )
       )}
+      {entriesLoaded &&
+        entriesFamily.current === familyId &&
+        !entriesError &&
+        familyId && (
+          <FinancialSummaryCard
+            entries={reportEntries}
+            areas={budgetAreas}
+            incomeSources={incomeSources}
+            now={now}
+            yearly={yearly}
+            allowance={allowance}
+            trackingSettings={
+              <BudgetTrackingSection
+                familyId={familyId}
+                startDate={trackingStartDate}
+                isAdmin={isAdmin}
+                onSaved={setTrackingStartDate}
+              />
+            }
+          />
+        )}
       <Text
         style={{
           fontSize: 18,
@@ -514,7 +543,7 @@ function DashboardLoadingCard({
     <View
       style={[
         ui.card,
-        { minHeight: label === "Budget overview" ? 430 : undefined },
+        { minHeight: label === "Budget overview" ? 210 : undefined },
       ]}
       accessibilityRole="progressbar"
       accessibilityLabel={`Loading ${label.toLowerCase()}`}

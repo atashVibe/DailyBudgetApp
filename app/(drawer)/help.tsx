@@ -18,7 +18,7 @@ const topics = [
   },
   {
     title: "Understand your allowance and status",
-    text: "The Daily Expenses allowance grows by the daily budget each day. Only expenses and refunds assigned to Daily Expenses change this plan. Other areas, income and cashback leave its allowance, status and spending bar unchanged. Monthly status compares daily-area net spending with the whole month's budget; yearly status uses the whole year's budget. Each month starts fresh, while the yearly total keeps earlier months. Overall financial summary counts all areas separately. Income is optional: missing income shows Not Set, while an entered zero enables income-based warnings. At 90% of income, the overall warning is red; at 100% or more it is critical. A daily allowance is a plan, not proof of available funds.",
+    text: "A family admin confirms the Budget tracking start date in the dashboard's Overall financial summary or Family settings. Allowance shows Not Set until that date is confirmed. Both month and year views show allowance earned through today, never before tracking began, less Daily Expenses net of refunds through today. Each month starts fresh; the year view includes earlier tracked months. The bar compares spending with the active period's planned budget, and Today marks elapsed tracking days. Other areas, income and cashback do not change allowance. Historical entries are kept. Overall financial summary keeps all-area calendar-period totals separately. Income is optional: missing income shows Not Set; an explicit zero enables warnings. At 90% of income the warning is red, and at 100% or more it is critical. Allowance is a spending plan, not proof of available funds.",
   },
   {
     title: "Add, edit or delete an entry",

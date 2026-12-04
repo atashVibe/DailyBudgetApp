@@ -2,7 +2,13 @@ import QuickStartGuide from "../components/QuickStartGuide";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { useRouter, useFocusEffect } from "expo-router";
 import { onAuthStateChanged } from "firebase/auth";
-import { doc, getDoc, getDocFromServer, updateDoc } from "firebase/firestore";
+import {
+  doc,
+  getDoc,
+  getDocFromServer,
+  updateDoc,
+  onSnapshot,
+} from "firebase/firestore";
 import { useCallback, useEffect, useState } from "react";
 import { getReceiptAccess } from "../../services/receipts";
 import { View, Pressable } from "react-native";
@@ -53,6 +59,8 @@ import LeaveFamilySection from "../components/settings/LeaveFamilySection";
 import ProfileNameSection from "../components/settings/ProfileNameSection";
 import { saveUserDisplayName } from "../../services/profile";
 import PolicyLinks from "../../components/PolicyLinks";
+import BudgetTrackingSection from "../components/BudgetTrackingSection";
+import { validBudgetDate } from "../../services/budgetPeriods";
 import { withTimeout } from "../../services/loading";
 
 export default function SettingsScreen({
@@ -69,6 +77,9 @@ export default function SettingsScreen({
   const [loadAttempt, setLoadAttempt] = useState(0);
   const router = useRouter();
   const [dailyBudget, setDailyBudget] = useState(0);
+  const [trackingStartDate, setTrackingStartDate] = useState<string | null>(
+    null,
+  );
   const [familyName, setFamilyName] = useState("");
   const [budgetInput, setBudgetInput] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
@@ -79,6 +90,17 @@ export default function SettingsScreen({
   const [profileName, setProfileName] = useState("");
   const [profileMessage, setProfileMessage] = useState("");
   const [familyId, setFamilyId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!familyId || accountOnly) return;
+    return onSnapshot(
+      doc(db, "families", familyId),
+      (snapshot) => {
+        const value = snapshot.data()?.budgetTrackingStartDate;
+        setTrackingStartDate(validBudgetDate(value) ? value : null);
+      },
+      () => {},
+    );
+  }, [familyId, accountOnly]);
   const { budgetAreas, setBudgetAreas, refreshBudgetAreas } = useBudgetAreas(
     familyId ?? "",
   );
@@ -289,6 +311,11 @@ export default function SettingsScreen({
         const accountData = accountSnap.data();
         setFamilyName(accountData.name || "Family");
         setDailyBudget(accountData.dailyBudget);
+        setTrackingStartDate(
+          validBudgetDate(accountData.budgetTrackingStartDate)
+            ? accountData.budgetTrackingStartDate
+            : null,
+        );
       }
 
       const areas = await getBudgetAreas(famId);
@@ -666,6 +693,16 @@ export default function SettingsScreen({
           onUpdateBudget={handleUpdateBudget}
           onSaved={() => setToast("Budget updated")}
         />
+        {familyId && (
+          <View style={ui.card}>
+            <BudgetTrackingSection
+              familyId={familyId}
+              startDate={trackingStartDate}
+              isAdmin={isAdmin}
+              onSaved={setTrackingStartDate}
+            />
+          </View>
+        )}
         {isAdmin && (
           <PrimaryButton
             title="Family setup and income plan"

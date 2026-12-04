@@ -1,5 +1,20 @@
 # Family Budget Next-Session Prompt
 
+## Approved dashboard simplification — December 4, 2026
+
+Branch `codex/simplify-dashboard-tracking` implements the owner's approved layout,
+family-wide confirmed tracking date and earned-through-today year allowance. They
+then explicitly required preserving the attached New entry/Recent entries design;
+only Amount fitting changes there, with ordinary height 48px. Read
+`docs/DASHBOARD_SIMPLIFICATION.md` for boundaries, schema and verification. Existing
+families must confirm a real start date once; never infer it from creation,
+installation or entries. Historical/all-area totals are unchanged. No production
+date or record was migrated, and no rules/Functions/index deployment is needed.
+Finish full CI, publish the matching web and produce the signed Android update
+using the existing project/key. The final PR records the source/build evidence.
+Do not redesign Entry or Recent entries, or change the approved layout without
+asking the owner again. Google account-choice fix from PR #36 remains intact.
+
 ## Android Google chooser correction — December 4, 2026
 
 The owner installed the first APK but Google reused the prior account after
