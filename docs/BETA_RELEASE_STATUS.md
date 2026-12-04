@@ -1,0 +1,73 @@
+# Family Budget beta completion — December 4, 2026
+
+The owner authorized completing the project. The existing finish-fast roadmap sets
+the next finish line at a stable private beta, with Android first. Apple-specific
+work and advanced reports remain deferred; no new payment activation is inferred.
+
+## Published and verified
+
+- Family Budget branding and the existing installation/backend identifiers are preserved.
+- Independent Daily Expenses allowance, monthly rollover, consolidated area totals,
+  optional income and financial warnings are published through PR #32, merge
+  `842f8a2d3a54c0277de853589baca23f8d755f03`.
+- Exact-head verification run `47218904037` passed finance, types, backend tests,
+  Auth/Firestore/Storage integration, finance component checks and the existing
+  account/invitation/receipt/recurring/static-startup browser suites.
+- Pages run `47296872421` succeeded. The public mobile login and served bundle
+  `entry-a58faef1359033758ecb5ad1af60e3e4.js` were checked after publication.
+- Java 21 is installed with Android Studio at
+  `C:\Program Files\Android\Android Studio\jbr`; it was absent from the shell's PATH,
+  rather than absent from the machine. Local Firebase demo emulators now run with it.
+- Android JavaScript/Hermes export of the current app succeeded. This is a bundle
+  check, not a signed APK/AAB, Play upload or physical-device test.
+
+## Current code milestone: deletion attribution
+
+The prior client cleanup could only remove financial attribution from current
+families. The authenticated deletion backend now prepares cleanup of the deleting
+UID's creator/author fields across current and former families, keeping financial
+records, categories, custom areas, notes and other members' identities.
+
+The server uses the authenticated UID, ignores supplied target IDs, and reads the
+verified email from Admin Auth. Only a verified email can erase invitations
+addressed to that recipient. Transactions recheck current ownership and process
+bounded chunks; retries are idempotent. Receipt preservation/sole-member deletion,
+recurring cleanup, billing bindings and the existing user-confirmation flow remain.
+
+Changes: `functions/src/personal-attribution.mjs`, `functions/src/service.mjs`,
+and `tests/receipts.integration.test.mjs`. Focused local emulator checks cover
+former-family preservation, verified-email ownership, spoofed target IDs,
+multi-chunk cleanup, ownership changes, retries and receipt drafts. The matching
+full CI run and authenticated backend deployment are required before calling this
+milestone published. Existing privacy pages remain unchanged until deployment.
+
+## Access needed to finish release work
+
+1. Firebase owner authentication on this computer, either via the official plugin
+   or Firebase CLI. The ChatGPT and Firebase Google accounts can be different.
+   The owner chose manual CLI instructions; use the existing `dailybudget-35c26`
+   project and never request passwords, keys or tokens in chat.
+2. The existing Expo account is not signed in (`eas whoami`: Not logged in).
+   A signed Android build needs its existing account/signing setup. Preserve Expo
+   project `ea0aacef-0a9f-4e46-b0a1-54b8317cc95b` and package
+   `com.atashvibe.dailybudget`.
+3. Play Console access and actual store-account status must be inspected before
+   claiming internal distribution, production access or a public release.
+
+## Remaining acceptance work
+
+- Verify current cloud metadata, READY backup copies, an isolated restore, receipt
+  original recovery, effective access controls and actual notification delivery.
+  Preserve the existing daily/14-day database schedule and USD 10 budget; do not
+  create duplicates from stale unchecked roadmap entries.
+- Deploy the reviewed receipt API cleanup after exact-head CI; verify live backend
+  branding and preserve existing SMTP credentials and invocation policy.
+- Produce and install the signed Android internal-testing build, then record real
+  login/reopen, two-member sharing, receipts, recurring posting with devices closed,
+  editing and account-deletion results using spare accounts and test data.
+- Prepare the store listing and declarations from the actual tested build and
+  account configuration. Keep purchasing disabled until actual store configuration
+  and sandbox/device lifecycle evidence exist. No fabricated purchase/tester evidence.
+
+This file records current evidence. Historical roadmap checkboxes are not proof of
+current cloud/device state, and an attempted action is not marked complete.

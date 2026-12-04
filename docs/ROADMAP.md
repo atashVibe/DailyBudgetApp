@@ -1,5 +1,16 @@
 # DailyBudget Roadmap
 
+## Current beta completion — December 4, 2026
+
+The owner authorized finishing the existing project. Use
+[current beta status and evidence](BETA_RELEASE_STATUS.md) as the active checklist.
+The next finish line remains a stable private beta, Android first; preserve the
+existing deferral of Apple work and advanced reports. PR #32's independent daily
+allowance/optional-income fix is deployed and fully verified. The former-family
+deletion-attribution correction is the next prepared code milestone, with cloud
+deployment awaiting owner authentication. Older unchecked items below may be
+superseded by later publication evidence; do not repeat cloud setup blindly.
+
 ## Family Budget identity and welcome — November 30, 2026
 
 - [x] Prepare the provided wallet artwork for native, web, splash and home-screen icons, with one replaceable source.

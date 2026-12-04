@@ -19,6 +19,7 @@ import { doc, getDoc, setDoc } from "firebase/firestore";
 import { ref, getBytes, uploadBytes } from "firebase/storage";
 import { createReceiptService } from "../functions/src/service.mjs";
 import { createReceiptApi } from "../functions/src/api.mjs";
+import { scrubPersonalAttribution } from "../functions/src/personal-attribution.mjs";
 
 const requireBackend = createRequire(
   new URL("../functions/package.json", import.meta.url),
@@ -33,6 +34,7 @@ const { unzipSync } = requireBackend("fflate");
 const projectId = "demo-dailybudget-receipts";
 const DAY = 86400000;
 let db, bucket, service, server, base, env, app, users, now, png, jpeg, pdf;
+let managementAuth;
 let failDelete = false,
   retained = false,
   failSaveAfterWrite = false;
@@ -83,6 +85,7 @@ before(async () => {
     );
     users.push({ uid: result.user.uid, token: await result.user.getIdToken() });
   }
+  managementAuth = adminAuth(backend);
   service = createReceiptService({
     db,
     bucket,
@@ -583,6 +586,169 @@ test("account receipt cleanup is independent of budget records and is idempotent
   assert.equal((await service.list(users[0].uid)).length, 1);
   assert.equal((await service.list(users[1].uid))[0].userId, null);
   assert.equal((await db.doc("entries/entry-0").get()).exists, true);
+});
+
+test("account cleanup removes attribution in former families without deleting shared history or another member's identity", async () => {
+  const uid = users[0].uid,
+    other = users[2].uid;
+  const batch = db.batch();
+  batch.set(db.doc("families/former-family"), {
+    name: "Former family",
+    status: "active",
+    createdBy: uid,
+    deletedBy: other,
+  });
+  batch.set(db.doc(`familyMembers/former-family_${uid}`), {
+    familyId: "former-family",
+    userId: uid,
+    status: "inactive",
+    role: "member",
+  });
+  batch.set(db.doc(`familyMembers/former-family_${other}`), {
+    familyId: "former-family",
+    userId: other,
+    status: "active",
+    role: "admin",
+  });
+  batch.set(db.doc("entries/former-entry"), {
+    familyId: "former-family",
+    userId: uid,
+    amount: 29.95,
+    type: "expense",
+    date: "2026-11-16",
+    note: "Preserve shared note",
+  });
+  batch.set(db.doc("budgetAreas/former-area"), {
+    familyId: "former-family",
+    name: "Custom area",
+    createdBy: uid,
+  });
+  batch.set(db.doc("categories/former-category"), {
+    familyId: "former-family",
+    name: "Custom category",
+    createdBy: uid,
+  });
+  batch.set(db.doc("invites/former-invite"), {
+    familyId: "former-family",
+    email: "other@example.test",
+    createdBy: uid,
+    acceptedBy: other,
+    status: "accepted",
+  });
+  await batch.commit();
+  const response = await request("/delete-account-receipts", users[0], {
+    method: "POST",
+  });
+  assert.equal(response.status, 200);
+  const entry = (await db.doc("entries/former-entry").get()).data();
+  assert.equal(entry.userId, undefined);
+  assert.equal(entry.amount, 29.95);
+  assert.equal(entry.note, "Preserve shared note");
+  const family = (await db.doc("families/former-family").get()).data();
+  assert.equal(family.createdBy, undefined);
+  assert.equal(family.deletedBy, other);
+  for (const path of ["budgetAreas/former-area", "categories/former-category"])
+    assert.equal((await db.doc(path).get()).data().createdBy, undefined);
+  const invite = (await db.doc("invites/former-invite").get()).data();
+  assert.equal(invite.createdBy, undefined);
+  assert.equal(invite.acceptedBy, other);
+  assert.equal(invite.email, "other@example.test");
+  assert.equal((await db.doc("entries/entry-2").get()).data().userId, other);
+});
+
+test("only a verified recipient email can remove invitations during account cleanup", async () => {
+  const uid = users[0].uid;
+  const user = await managementAuth.getUser(uid);
+  await db.doc("invites/recipient-invite").set({
+    familyId: "family-b",
+    email: user.email,
+    createdBy: users[2].uid,
+    status: "pending",
+  });
+  await managementAuth.updateUser(uid, { emailVerified: false });
+  await service.purgeAccount(uid);
+  assert.equal((await db.doc("invites/recipient-invite").get()).exists, true);
+  try {
+    await managementAuth.updateUser(uid, { emailVerified: true });
+    await service.purgeAccount(uid);
+    assert.equal(
+      (await db.doc("invites/recipient-invite").get()).exists,
+      false,
+    );
+  } finally {
+    await managementAuth.updateUser(uid, { emailVerified: false });
+  }
+});
+
+test("account cleanup always uses the authenticated UID and ignores a supplied target account", async () => {
+  const response = await request("/delete-account-receipts", users[1], {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      uid: users[0].uid,
+      userId: users[0].uid,
+      email: "receipt-a@example.test",
+    }),
+  });
+  assert.equal(response.status, 200);
+  assert.equal(
+    (await db.doc("entries/entry-0").get()).data().userId,
+    users[0].uid,
+  );
+  assert.equal(
+    (await db.doc("entries/entry-1").get()).data().userId,
+    undefined,
+  );
+});
+
+test("attribution cleanup spans transaction chunks and rechecks changed ownership", async () => {
+  const uid = users[0].uid,
+    other = users[2].uid;
+  const batch = db.batch();
+  for (let i = 0; i < 205; i++)
+    batch.set(db.doc(`entries/old-${i}`), {
+      familyId: "former-family",
+      userId: uid,
+      amount: 10,
+      note: "Keep every amount",
+    });
+  batch.set(db.doc("budgetAreas/changed-owner"), {
+    familyId: "family-a",
+    createdBy: uid,
+    name: "Keep owner",
+  });
+  await batch.commit();
+  let changed = false;
+  const adapter = {
+    collection: db.collection.bind(db),
+    runTransaction: async (operation) => {
+      if (!changed) {
+        changed = true;
+        await db.doc("budgetAreas/changed-owner").update({ createdBy: other });
+      }
+      return db.runTransaction(operation);
+    },
+  };
+  await scrubPersonalAttribution({ db: adapter, uid });
+  const entries = await db
+    .collection("entries")
+    .where("familyId", "==", "former-family")
+    .get();
+  assert.equal(entries.size, 205);
+  assert.ok(
+    entries.docs.every(
+      (entry) =>
+        entry.data().userId === undefined && entry.data().amount === 10,
+    ),
+  );
+  assert.equal(
+    (await db.doc("budgetAreas/changed-owner").get()).data().createdBy,
+    other,
+  );
+  assert.deepEqual(await scrubPersonalAttribution({ db, uid }), {
+    updated: 0,
+    deleted: 0,
+  });
 });
 
 test("receipt administrators can grant and revoke roles, with immediate enforcement", async () => {

@@ -1,5 +1,24 @@
 # DailyBudget Next-Session Prompt
 
+## Active beta completion — December 4, 2026
+
+The owner authorized finishing Family Budget and prefers manual commands when a
+plugin cannot be installed. Start with `docs/BETA_RELEASE_STATUS.md`. PR #32's
+independent Daily Expenses and optional-income changes are deployed (`842f8a2`,
+verification `47218904037`, Pages `47296872421`). Preserve them and the Family Budget
+branding. Current branch `codex/finish-family-budget` prepares former-family
+account-deletion attribution cleanup; finish exact-head CI, then deploy the reviewed
+receipt API only after Firebase owner authentication is available. Current privacy
+pages are deliberately unchanged until the backend correction is published.
+
+The owner was given local PowerShell Firebase CLI login/readonly app-list commands;
+their Firebase Google account differs from their ChatGPT Google account, which is
+supported. Do not ask for credentials in chat. Expo is not signed in. Java 21 is
+available inside Android Studio despite not being on PATH; local demo emulator
+checks and Android JavaScript/Hermes export work. Stable private beta/Android-first
+remains the finish line; Apple, advanced reports and unproven paid activation stay
+deferred. Continue independent work without routine approval requests.
+
 ## Family admin setup and Help — December 1, 2026
 
 `codex/admin-setup-help` adds four-step setup for new family creators: optional named expected monthly income sources (the owner's confirmed choice), daily budget, optional named business with starter categories, and review. Existing families are not auto-prompted. Admins reopen it in Family settings → Family setup and income plan; menu/settings Help provides searchable instructions. Read [setup behavior and compatibility](FAMILY_SETUP_HELP.md). The final PR records validation and publication evidence. No Firebase rules/Functions/index deployment or data migration is needed; no production accounts or financial entries are created by tests.
