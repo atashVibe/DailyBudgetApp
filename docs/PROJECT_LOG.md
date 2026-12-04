@@ -1,4 +1,38 @@
-# DailyBudget Project Log
+# Family Budget Project Log
+
+## Android access, public guidance and recovery proof — December 4, 2026
+
+The owner completed Expo sign-in. Verified `atashvibe` and the existing project,
+reused the existing Android signing key with frozen credentials, and started
+preview build `d7c9aa8b-f9df-43c6-be62-9163e7a42e38` from `803ab5c`. Added the
+existing public receipt API address to preview and production EAS environments;
+preview was missing it and production had no configured variables. Private
+credentials and payment activation were not changed. See [Android beta](ANDROID_BETA.md)
+for actual artifact/emulator evidence and pending phone acceptance.
+
+The build finished at `2026-12-04T09:44:18.515Z`; the 120,605,910-byte APK has the
+expected package, Family Budget launcher label and API 36 target. Signature
+verification matches Firebase's existing fingerprint. ZIP alignment and all 48
+64-bit ELF-library alignment checks pass at 16 KB. The APK installs, renders native
+login, reopens signed out and opens the three public information routes on an
+isolated API 36.1 emulator without app runtime error logs. No signed-in or
+physical-device result is inferred.
+
+PR #34's exact-head full CI `47305972017` passed; merge `9e7f65a` published through
+Pages `47307366486`. Live privacy/deletion/terms pages returned HTTP 200, showed
+the revised deletion text and correct separate policy/Terms dates, fit a 390px
+viewport and had no browser runtime errors. The public privacy layout was also
+visually inspected. Only `familyInvitationsApi` was then deployed from `9e7f65a`
+for Family Budget sender/subject branding, preserving SMTP parameters and the
+existing password secret. Both invitation URLs reject anonymous sending with
+application JSON 401; no email was sent.
+
+Rechecked cloud metadata and successfully restored the December 3 managed backup
+to an unused, closed temporary database. Owner aggregate queries read recovered
+metadata while anonymous access returned 403. The temporary copy was removed
+after completion; the live default database, backups, schedule and budget remain.
+See [recovery evidence](CLOUD_READINESS.md). Independent receipt-original recovery,
+delivered alerts, real phone flows and Play Console remain separate acceptance work.
 
 ## Firebase connected and attribution cleanup deployed — December 4, 2026
 

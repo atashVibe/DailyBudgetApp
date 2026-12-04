@@ -1,5 +1,37 @@
 # Cloud readiness — November 22, 2026
 
+## Isolated restore verified — December 4, 2026
+
+An owner-authenticated read-only report rechecked the default database, the daily
+14-day schedule, READY backups, the existing USD 10 budget/thresholds, bucket
+protection, successful receipt-maintenance invocation and email-enumeration
+protection. No schedule, budget or retention policy was recreated.
+
+Restored the December 3 backup into the previously unused
+`familybudget-recovery-check-20261204` database in `us-west2`, using source
+encryption. Preflight confirmed there was no existing destination/rules release
+and no public principal in inherited project IAM. The restore operation reported
+`SUCCESSFUL`, starting `2026-12-04T09:30:09.778750Z` and ending
+`2026-12-04T09:36:52.086525Z`. Owner-authenticated aggregate queries confirmed
+nonempty recovered family, user, entry, area, category and receipt metadata; no
+document contents or original files were downloaded. Anonymous reads returned
+403 and no client rules were opened.
+
+After Google reported the destination restore as `COMPLETED`, only the temporary
+database was deleted at `2026-12-04T09:39:30.242822Z`. A final list verified that
+it was absent and the original `(default)` database remained. An earlier deletion
+attempt was refused while the service still finalized the restore; no live
+database or backup was deleted. App configuration never pointed to the test copy.
+
+This completes the managed **database restore** rehearsal. It does not recover
+receipt-original bytes from an independent backup, demonstrate inbox/alert
+delivery, or prove effective least privilege and retained-copy expiry. Those
+remaining gates below stay open. Google documents that restored databases begin
+with closed client access and that rules/TTL policies need separate handling:
+[backup and restore guidance](https://docs.cloud.google.com/firestore/native/docs/backups).
+The one-time restore and temporary storage are size-billed; the inspected source
+data/index storage metric was below 1 MB.
+
 ## Verified follow-up — December 4, 2026
 
 Authenticated Firebase CLI inspection now verifies the existing STANDARD native
