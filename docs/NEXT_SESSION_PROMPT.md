@@ -1,5 +1,19 @@
 # Family Budget Next-Session Prompt
 
+## Android Google chooser correction — December 4, 2026
+
+The owner installed the first APK but Google reused the prior account after
+sign-out. Branch `codex/android-google-account-choice` fixes the Firebase-only
+normal sign-out and ignored native choice flag. Source `d1695ae` is building as
+version code 3 in Expo build `2c7c8d39-0fdc-4575-99ae-e642090acbba`, using the
+existing key/package. New native sessions clear provider selection before login;
+normal/invitation logout clear Google and Firebase; cancellation does not
+authenticate a user. Persisted Firebase reopen and same-user reauthentication
+stay separate. Seven tests/types/lint/diff checks pass; CI and rebuilt-artifact
+evidence belong in the final PR. Update the owner with a new APK/QR after verifying
+the build. Do not point them to the original version-code-2 APK for this fix.
+Real phone account-choice confirmation remains necessary. No backend deployment.
+
 ## Android beta and isolated recovery — December 4, 2026
 
 Current branch `codex/android-beta-recovery-evidence` records current results;

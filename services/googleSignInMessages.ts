@@ -1,6 +1,8 @@
 // Static app messages only: do not show/log OAuth credentials or provider payloads.
 export function googleSignInMessage(error: unknown) {
   switch ((error as { code?: string })?.code) {
+    case "app/google-sign-in-cancelled":
+      return "Google sign-in was cancelled. Tap Continue with Google to try again.";
     case "auth/popup-closed-by-user":
     case "auth/cancelled-popup-request":
       return "Google sign-in was closed before it finished. Tap Continue with Google to try again.";

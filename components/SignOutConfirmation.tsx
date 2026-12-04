@@ -10,8 +10,8 @@ import {
 import { Modal, Platform, View } from "react-native";
 import Text from "../app/components/common/AppText";
 import { useRouter } from "expo-router";
-import { signOut } from "firebase/auth";
 import { auth } from "../services/auth";
+import { signOutFromApp } from "../services/googleAuth";
 import { preserveDashboardHistoryGuard } from "../services/dashboardHistory";
 import PrimaryButton from "../app/components/common/PrimaryButton";
 
@@ -43,7 +43,7 @@ export default function SignOutConfirmation({
     setWorking(true);
     setError("");
     try {
-      await signOut(auth);
+      await signOutFromApp();
       setVisible(false);
       router.replace("/login");
     } catch {

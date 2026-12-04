@@ -1,5 +1,27 @@
 # Family Budget Android beta — December 4, 2026
 
+## Google account-selection update
+
+Install the **version code 3** update from
+[build 2c7c8d39-0fdc-4575-99ae-e642090acbba](https://expo.dev/accounts/atashvibe/projects/DailyBudgetApp/builds/2c7c8d39-0fdc-4575-99ae-e642090acbba)
+when it reports Finished. It contains source `d1695ae`, uses the existing signing
+key and package, and can update the installed beta. The version-code-2 APK below
+is the original checkpoint and does not include this fix.
+
+Normal sign-out previously cleared Firebase only, leaving Google's selected
+account cached. Explicit native Google login now clears that selection before
+requesting a credential, including after upgrading from the older APK. Regular
+and invitation sign-out clear both sessions. Cancelling account selection keeps
+the app signed out and allows retry. Same-user deletion reauthentication keeps
+its separate credential path. Saved Firebase persistence on ordinary reopen is
+unchanged. No Firebase backend or provider configuration deployment is required.
+
+Seven regression tests cover cached-account replacement, successive choices,
+dual sign-out, provider-cleanup failure, cancellation/retry, reauthentication,
+missing credentials and web sign-out. TypeScript, lint and diff checks pass.
+The full existing CI and signed build verify this release separately; real phone
+account selection must still be confirmed by the owner after installing it.
+
 ## Build and identity
 
 The existing Expo owner `atashvibe` is authenticated. The current preview build is

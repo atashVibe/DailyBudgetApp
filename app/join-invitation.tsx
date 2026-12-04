@@ -3,14 +3,13 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   onAuthStateChanged,
   sendEmailVerification,
-  signOut,
   type User,
 } from "firebase/auth";
 import { useCallback, useRef, useState } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import Text from "./components/common/AppText";
-import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { auth } from "../services/auth";
+import { signOutFromApp } from "../services/googleAuth";
 import { FamilyActionError, joinFamilyWithCode } from "../services/families";
 import { validInvitationCode } from "../services/invitations";
 import { emailActionSettings } from "../services/appLinks";
@@ -197,14 +196,7 @@ export default function JoinInvitationScreen() {
                   disabled={working}
                   onPress={() =>
                     void run(async () => {
-                      if (Platform.OS !== "web") {
-                        try {
-                          await GoogleSignin.signOut();
-                        } catch {
-                          /* No native Google session to clear. */
-                        }
-                      }
-                      await signOut(auth);
+                      await signOutFromApp();
                     })
                   }
                 />
