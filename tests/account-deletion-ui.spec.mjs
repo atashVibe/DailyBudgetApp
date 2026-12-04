@@ -184,6 +184,20 @@ async function login(page, account, google = true) {
   await expect(page.getByText("Budget overview", { exact: true })).toBeVisible({
     timeout: 20000,
   });
+  // Finish the real first-use Skip action before a modal can close the drawer
+  // between opening navigation and choosing Account.
+  const uid = account.uid || (await adminAuth.getUserByEmail(account.email)).uid;
+  await expect
+    .poll(
+      async () => {
+        await expect(
+          page.getByText("Budget overview", { exact: true }),
+        ).toBeVisible();
+        return (await db.doc(`users/${uid}`).get()).data()?.quickStartVersion;
+      },
+      { timeout: 20000 },
+    )
+    .toBe(1);
 }
 async function openDelete(page) {
   await page.getByRole("button", { name: "Show navigation menu" }).click();
