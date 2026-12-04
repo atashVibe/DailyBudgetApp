@@ -33,6 +33,138 @@ test.afterAll(async () => {
   if (app) await deleteApp(app);
 });
 test.beforeEach(({ baseURL }) => expect(baseURL).toBe("http://localhost:8093"));
+
+test("confirmed tracking start drives the simplified dashboard without altering historical entries", async ({
+  page,
+  browser,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-07-15T12:00:00"));
+  const owner = await seed("tracking-start");
+  const existing = [
+    ["old", "2026-07-09", "expense", 900, `${owner.familyId}-area`],
+    ["tracked", "2026-07-10", "expense", 60, `${owner.familyId}-area`],
+    ["refund", "2026-07-15", "refund", 10, `${owner.familyId}-area`],
+    ["other", "2026-07-15", "expense", 100, "other-tracking-area"],
+    ["future", "2026-07-16", "expense", 40, `${owner.familyId}-area`],
+  ];
+  for (const [id, date, type, amount, budgetAreaId] of existing)
+    await db.doc(`entries/${owner.uid}-${id}`).set({
+      familyId: owner.familyId,
+      userId: owner.uid,
+      budgetAreaId,
+      date,
+      type,
+      amount,
+      note: "Preserve original",
+      categoryId: `${owner.familyId}-category`,
+    });
+  await login(page, owner);
+  const overview = page.getByTestId("budget-overview-card");
+  const finances = page.getByTestId("overall-financial-summary");
+  await expect(overview).toContainText("Not Set");
+  expect(
+    (await db.doc(`families/${owner.familyId}`).get()).data()
+      .budgetTrackingStartDate,
+  ).toBeUndefined();
+  await page
+    .getByLabel("Budget tracking start date", { exact: true })
+    .fill("2026-07-10");
+  await page
+    .getByRole("button", { name: "Confirm start date", exact: true })
+    .click();
+  await expect(overview.getByText("$130.00", { exact: true })).toBeVisible();
+  await expect(overview.getByTestId("budget-time-indicator")).toHaveAttribute(
+    "aria-label",
+    /27.3%/,
+  );
+  await expect(finances.getByTestId("daily-budget-figures")).toContainText(
+    "$660.00",
+  );
+  await expect(finances.getByTestId("daily-budget-figures")).toContainText(
+    "$50.00",
+  );
+  await expect(finances).toContainText("$1,090.00");
+  const cards = [
+    overview,
+    page.getByTestId("new-entry-card"),
+    page.getByTestId("recent-entries-card"),
+    finances,
+  ];
+  const boxes = await Promise.all(cards.map((card) => card.boundingBox()));
+  for (let index = 1; index < boxes.length; index++)
+    expect(boxes[index].y).toBeGreaterThanOrEqual(
+      boxes[index - 1].y + boxes[index - 1].height,
+    );
+  await page
+    .getByRole("button", { name: "Budget period", exact: true })
+    .click();
+  await page.getByRole("button", { name: "This year", exact: true }).click();
+  await expect(overview.getByText("$130.00", { exact: true })).toBeVisible();
+  await expect(finances.getByTestId("daily-budget-figures")).toContainText(
+    "$5,250.00",
+  );
+  await page
+    .getByRole("button", { name: "Edit start date", exact: true })
+    .click();
+  await page
+    .getByLabel("Budget tracking start date", { exact: true })
+    .fill("2026-07-01");
+  await page
+    .getByRole("button", { name: "Save start date", exact: true })
+    .click();
+  await expect(overview.getByText("-$500.00", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(overview.getByText("-$500.00", { exact: true })).toBeVisible();
+  const family = (await db.doc(`families/${owner.familyId}`).get()).data();
+  expect(family.budgetTrackingStartDate).toBe("2026-07-01");
+  await page
+    .getByTestId("new-entry-card")
+    .screenshot({ path: test.info().outputPath("new-entry-reference.png") });
+  await page
+    .getByTestId("recent-entries-card")
+    .screenshot({
+      path: test.info().outputPath("recent-entries-reference.png"),
+    });
+  for (const [id, date, type, amount] of existing) {
+    const stored = (await db.doc(`entries/${owner.uid}-${id}`).get()).data();
+    expect([stored.date, stored.type, stored.amount, stored.note]).toEqual([
+      date,
+      type,
+      amount,
+      "Preserve original",
+    ]);
+  }
+  const member = await seed("tracking-member", false);
+  await db.doc(`users/${member.uid}`).set({
+    activeFamilyId: owner.familyId,
+    role: "member",
+    email: member.email,
+  });
+  await db.doc(`familyMembers/${owner.familyId}_${member.uid}`).set({
+    familyId: owner.familyId,
+    userId: member.uid,
+    role: "member",
+    status: "active",
+    email: member.email,
+  });
+  const context = await invitationContext(browser);
+  const regular = await context.newPage();
+  try {
+    await regular.clock.setFixedTime(new Date("2026-07-15T12:00:00"));
+    await login(regular, member);
+    await expect(regular.getByTestId("budget-overview-card")).toContainText(
+      "-$500.00",
+    );
+    await expect(
+      regular.getByRole("button", { name: "Edit start date", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      regular.getByLabel("Budget tracking start date", { exact: true }),
+    ).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
 async function seed(tag, withFamily = true) {
   const uid = `invui-${run}-${tag}`,
     email = `${uid}@example.test`,
@@ -804,8 +936,11 @@ test("members can use searchable Help but cannot open admin setup or change fami
     .click();
   await expect(
     page.getByText(
-      /Only expenses and refunds assigned to Daily Expenses change this plan/,
+      /Both month and year views show allowance earned through today, never before tracking began/,
     ),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Other areas, income and cashback do not change allowance/),
   ).toBeVisible();
   await page
     .getByRole("textbox", { name: "Search help", exact: true })

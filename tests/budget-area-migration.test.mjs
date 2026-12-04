@@ -54,7 +54,7 @@ const {
   archiveBudgetArea,
   updateBudgetAreaName,
 } = await import("../services/budgetAreas.ts");
-const { saveFamilySetup, deferFamilySetup } =
+const { saveFamilySetup, deferFamilySetup, saveBudgetTrackingStart } =
   await import("../services/familySetup.ts");
 hooks.deregister();
 
@@ -179,6 +179,63 @@ const areaRecords = (store) =>
   [...store.records].filter(([path]) => path.startsWith("budgetAreas/"));
 const categoryRecords = (store) =>
   [...store.records].filter(([path]) => path.startsWith("categories/"));
+
+test("tracking start is explicitly saved once, preserves unrelated records and supports an earlier confirmed date", async () => {
+  const store = fixture();
+  const original = structuredClone(store.records.get("entries/existing"));
+  assert.equal(
+    store.records.get("families/family").budgetTrackingStartDate,
+    undefined,
+  );
+  await saveBudgetTrackingStart("family", "2026-07-10", null);
+  await saveBudgetTrackingStart("family", "2026-07-10", null);
+  assert.equal(
+    store.records.get("families/family").budgetTrackingStartDate,
+    "2026-07-10",
+  );
+  await saveBudgetTrackingStart("family", "2025-11-01", "2026-07-10");
+  assert.equal(
+    store.records.get("families/family").budgetTrackingStartDate,
+    "2025-11-01",
+  );
+  assert.equal(store.records.get("families/family").dailyBudget, 30);
+  assert.deepEqual(store.records.get("entries/existing"), original);
+});
+test("members, stale edits, inactive membership and a changed active family cannot change tracking start", async () => {
+  for (const change of [
+    (store) => {
+      store.records.get("familyMembers/family_user").role = "member";
+    },
+    (store) => {
+      store.records.get("familyMembers/family_user").status = "left";
+    },
+    (store) => {
+      store.records.get("users/user").activeFamilyId = "other";
+    },
+    (store) => {
+      store.records.get("families/family").budgetTrackingStartDate =
+        "2026-06-01";
+    },
+  ]) {
+    const store = fixture();
+    change(store);
+    const before = structuredClone([...store.records]);
+    await assert.rejects(saveBudgetTrackingStart("family", "2026-07-10", null));
+    assert.deepEqual([...store.records], before);
+    assert.equal(store.writes, 0);
+  }
+});
+test("invalid/future tracking starts do not write or infer a date", async () => {
+  for (const value of ["2026-02-30", "invalid", "9999-01-01"]) {
+    const store = fixture();
+    await assert.rejects(saveBudgetTrackingStart("family", value, null));
+    assert.equal(store.writes, 0);
+    assert.equal(
+      store.records.get("families/family").budgetTrackingStartDate,
+      undefined,
+    );
+  }
+});
 
 test("legacy adoption preserves IDs, entries, categories, custom defaults and unrelated setup", async () => {
   const store = fixture({

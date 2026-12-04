@@ -10,11 +10,13 @@ export default function AppDateField({
   onChange,
   label,
   disabled = false,
+  maximumDate,
 }: {
   value: string;
   onChange: (value: string) => void;
   label: string;
   disabled?: boolean;
+  maximumDate?: Date;
 }) {
   const [open, setOpen] = useState(false);
   if (Platform.OS === "web")
@@ -23,6 +25,7 @@ export default function AppDateField({
       "aria-label": label,
       value,
       disabled,
+      max: maximumDate ? local(maximumDate) : undefined,
       onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
         onChange(event.target.value),
       style: {
@@ -64,6 +67,7 @@ export default function AppDateField({
         <DateTimePicker
           value={value ? new Date(`${value}T12:00:00`) : new Date()}
           mode="date"
+          maximumDate={maximumDate}
           display="default"
           onChange={(_event, selected) => {
             setOpen(false);

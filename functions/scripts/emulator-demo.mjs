@@ -47,6 +47,7 @@ await db.doc("families/demo-family").set({
   name: "Receipt Demo",
   createdBy: uid,
   dailyBudget: 30,
+  budgetTrackingStartDate: `${new Date().getFullYear()}-01-01`,
   status: "active",
 });
 await db.doc(`familyMembers/demo-family_${uid}`).set({

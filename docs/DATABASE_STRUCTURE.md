@@ -3,6 +3,10 @@
 ## families: finance setup fields
 
 - dailyBudget: the independent Daily Expenses daily rate
+- budgetTrackingStartDate: optional `YYYY-MM-DD` confirmed explicitly by a current
+  family admin. Shared by the family; absent/invalid means allowance is Not Set.
+  Never inferred from creation, installation, first entry or migration. Earlier
+  dates can be chosen explicitly; only this field changes when editing it.
 - setup.dailyAreaId: stable budget-area document ID
 - setup.dailyAreaSeeded: idempotent seeding/adoption marker
 - setup.dailyAreaRevision: initialization revision used to reload stale area queries

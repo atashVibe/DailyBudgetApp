@@ -1,5 +1,20 @@
 # Family Budget Project Log
 
+## Approved dashboard simplification and tracking start — December 4, 2026
+
+Inspected source and field-name-only live configuration before changing anything;
+no budget tracking-start field existed, only family creation timestamps. Owner
+approved the preview layout and one shared admin-confirmed date, and chose earned-
+through-today yearly allowance. Later screenshot explicitly preserves New entry
+and Recent entries; their design is retained, with responsive Amount fitting only.
+Overview is reduced to allowance/bar/status, Entry and Recent follow, then financial
+summary receives the old Budget/Spent/Daily Budget and extra information. One
+selector drives both cards. Tracking never predates confirmation's chosen date;
+old transactions and calendar-period overall totals remain intact. No production
+date is auto-assigned. See [implementation and requested verification](DASHBOARD_SIMPLIFICATION.md).
+Local finance/types/lint, 15 rules tests, three real dashboard checks and static
+auth checks pass; full CI/publication/new signed Android build remain release gates.
+
 ## Android Google account selection — December 4, 2026
 
 Owner installed the signed beta and reported Google automatically reusing the

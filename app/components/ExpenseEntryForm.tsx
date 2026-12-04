@@ -29,6 +29,7 @@ import { auth } from "../../services/auth";
 import { addEntry, updateEntry } from "../../services/entries";
 import AppPicker from "./common/AppPicker";
 import AppTextInput from "./common/AppTextInput";
+import AmountInput from "./common/AmountInput";
 import FormLabel from "./common/FormLabel";
 import {
   dashboardStyles as ui,
@@ -572,46 +573,14 @@ export default function ExpenseEntryForm({
       </View>
       <View style={{ marginBottom: 16 }}>
         <FormLabel>Amount</FormLabel>
-        <View style={{ position: "relative" }}>
-          <Text
-            style={{
-              position: "absolute",
-              left: 16,
-              top: 0,
-              lineHeight: 48,
-              zIndex: 1,
-              fontSize: 26,
-              color: tokens.muted,
-            }}
-          >
-            $
-          </Text>
-          <AppTextInput
-            accessibilityLabel="Entry amount"
-            editable={!saving}
-            placeholder="0.00"
-            keyboardType="decimal-pad"
-            inputMode="decimal"
-            value={amount}
-            onChangeText={(value) => {
-              setAmount(sanitizeAmountInput(value));
-              setAmountError("");
-            }}
-            onBlur={() => {
-              if (amount && !Number.isNaN(Number(amount)))
-                setAmount(Number(amount).toFixed(2));
-            }}
-            style={{
-              height: 48,
-              fontSize: 34,
-              lineHeight: 42,
-              paddingLeft: 40,
-              textAlign: "center",
-              fontVariant: ["tabular-nums"],
-              marginBottom: 0,
-            }}
-          />
-        </View>
+        <AmountInput
+          value={amount}
+          disabled={saving}
+          onChange={(value) => {
+            setAmount(sanitizeAmountInput(value));
+            setAmountError("");
+          }}
+        />
         {amountError ? (
           <Text
             accessibilityRole="alert"

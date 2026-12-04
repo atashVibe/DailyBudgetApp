@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, Pressable } from "react-native";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Pressable,
+  type AccessibilityState,
+} from "react-native";
 import Text from "./AppText";
 import { uiTokens } from "./dashboardStyles";
 
@@ -9,6 +14,8 @@ type Props = {
   disabled?: boolean;
   loading?: boolean;
   variant?: "primary" | "outline" | "text" | "danger";
+  accessibilityLabel?: string;
+  accessibilityState?: AccessibilityState;
 };
 
 export default function PrimaryButton({
@@ -17,6 +24,8 @@ export default function PrimaryButton({
   disabled = false,
   loading = false,
   variant = "primary",
+  accessibilityLabel,
+  accessibilityState,
 }: Props) {
   const isDisabled = disabled || loading;
   const [hovered, setHovered] = useState(false);
@@ -31,7 +40,12 @@ export default function PrimaryButton({
       onHoverOut={() => setHovered(false)}
       disabled={isDisabled}
       accessibilityRole="button"
-      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{
+        ...accessibilityState,
+        disabled: isDisabled,
+        busy: loading,
+      }}
       style={({ pressed }) => [
         styles.button,
         focused && styles.focused,

@@ -176,6 +176,14 @@ test("regular members use default transaction types without expense categories a
 }) => {
   const owner = await seed("types"),
     member = await regularMember(owner, "types-member");
+  // This accounting fixture has an explicitly confirmed full-month plan.
+  const trackingStart = await page.evaluate(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+  });
+  await db
+    .doc(`families/${owner.familyId}`)
+    .update({ budgetTrackingStartDate: trackingStart });
   await login(page, member);
   const result = [];
   for (const [label, amount, type] of [
