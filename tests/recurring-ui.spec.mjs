@@ -288,6 +288,18 @@ test("recurring fields fit phone and desktop widths and info closes outside or w
       b = await duration.boundingBox();
     expect(a.width).toBeGreaterThanOrEqual(140);
     expect(b.x + b.width).toBeLessThanOrEqual(width);
+    const floatingLabel = await duration
+      .getByText("For how long", { exact: true })
+      .boundingBox();
+    const selectedLabel = await duration
+      .getByText("After a number of entries", { exact: true })
+      .boundingBox();
+    expect(selectedLabel.y).toBeGreaterThanOrEqual(
+      floatingLabel.y + floatingLabel.height,
+    );
+    expect(selectedLabel.y + selectedLabel.height).toBeLessThanOrEqual(
+      b.y + b.height - 4,
+    );
     if (width >= 360) expect(Math.abs(a.y - b.y)).toBeLessThan(1);
     else expect(b.y).toBeGreaterThanOrEqual(a.y + a.height);
     expect(

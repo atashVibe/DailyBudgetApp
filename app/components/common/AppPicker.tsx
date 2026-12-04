@@ -53,7 +53,7 @@ export default function AppPicker({
           style={[
             compact.field,
             wrapLabel && {
-              height: undefined,
+              height: "auto",
               minHeight: 50,
               flexGrow: 1,
               paddingBottom: 8,
