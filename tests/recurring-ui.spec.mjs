@@ -116,6 +116,221 @@ async function choose(page, label) {
   // iPhone WebKit cannot focus the underlying form until Modal's exit finishes.
   await expect(dialog).not.toBeVisible();
 }
+
+async function navigateFromMenu(page, name) {
+  await page
+    .getByRole("button", { name: "Show navigation menu", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: new RegExp(`(?:^| )${name}$`) })
+    .and(page.locator("[href]"))
+    .click();
+}
+
+test("Back closes temporary UI, follows visited screens and stays signed in on Dashboard", async ({
+  page,
+}) => {
+  const owner = await seed("back-ui");
+  for (let n = 0; n < 12; n++)
+    await db.doc(`categories/${owner.familyId}-extra-${n}`).set({
+      familyId: owner.familyId,
+      budgetAreaId: `${owner.familyId}-area`,
+      name: `Extra category ${n}`,
+      type: "expense",
+      isArchived: false,
+    });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await login(page, owner);
+  await page.getByLabel("Entry amount", { exact: true }).fill("28.75");
+  await openDashboardExtras(page);
+  await page.getByPlaceholder("Optional note").fill("Unsaved navigation draft");
+  await page
+    .getByRole("switch", { name: "Recurring transaction", exact: true })
+    .check();
+  await page
+    .getByRole("button", { name: "About recurring transactions", exact: true })
+    .click();
+  const info = page.getByRole("dialog", { name: "Recurring", exact: true });
+  await expect(info).toContainText(
+    "Future entries are not added to spending early.",
+  );
+  await page.goBack();
+  await expect(info).not.toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Note and recurring", exact: true }),
+  ).toHaveAttribute("aria-expanded", "true");
+  await page
+    .getByRole("button", { name: "Repeat frequency", exact: true })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "How often", exact: true }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole("dialog", { name: "How often", exact: true }),
+  ).not.toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Repeat frequency", exact: true }),
+  ).toContainText("Monthly");
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Note and recurring", exact: true }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await openDashboardExtras(page);
+  await expect(page.getByPlaceholder("Optional note")).toHaveValue(
+    "Unsaved navigation draft",
+  );
+  await expect(page.getByLabel("Entry amount", { exact: true })).toHaveValue(
+    "28.75",
+  );
+  await page
+    .getByRole("button", { name: "Show navigation menu", exact: true })
+    .click();
+  await page.goBack();
+  await expect(
+    page.getByRole("button", { name: "Family settings", exact: true }),
+  ).not.toBeInViewport();
+  await expect(
+    page.getByRole("button", { name: "Note and recurring", exact: true }),
+  ).toHaveAttribute("aria-expanded", "true");
+  await navigateFromMenu(page, "Family settings");
+  const area = page.getByRole("button", {
+    name: "Toggle budget area Daily Expenses",
+    exact: true,
+  });
+  await expect(area).toBeVisible();
+  await area.click();
+  const add = page.getByRole("button", {
+    name: "+ Add category to Daily Expenses",
+    exact: true,
+  });
+  await expect(add).toBeVisible();
+  const addBox = await add.boundingBox(),
+    firstCategory = await page
+      .getByText("Extra category 0", { exact: true })
+      .boundingBox();
+  expect(addBox.y + addBox.height).toBeLessThanOrEqual(firstCategory.y);
+  await add.click();
+  await expect(
+    page.getByRole("dialog", { name: "New category", exact: true }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole("dialog", { name: "New category", exact: true }),
+  ).not.toBeVisible();
+  await expect(add).toBeVisible();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(add).not.toBeVisible();
+  await expect(area).toBeVisible();
+  await navigateFromMenu(page, "Help");
+  await expect(page).toHaveURL(/\/help$/);
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(
+    page.getByRole("button", { name: "Note and recurring", exact: true }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await page.goBack();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(
+    page.getByText("Sign out of Family Budget?", { exact: true }),
+  ).toHaveCount(0);
+  expect(
+    (
+      await db
+        .collection("entries")
+        .where("familyId", "==", owner.familyId)
+        .get()
+    ).size,
+  ).toBe(0);
+  expect(
+    (
+      await db
+        .collection("recurringExpenses")
+        .where("familyId", "==", owner.familyId)
+        .get()
+    ).size,
+  ).toBe(0);
+});
+
+test("recurring fields fit phone and desktop widths and info closes outside or with Back", async ({
+  page,
+}) => {
+  const owner = await seed("recurring-layout");
+  await login(page, owner);
+  await openDashboardExtras(page);
+  await page
+    .getByRole("switch", { name: "Recurring transaction", exact: true })
+    .check();
+  const frequency = page.getByRole("button", {
+    name: "Repeat frequency",
+    exact: true,
+  });
+  const duration = page.getByRole("button", {
+    name: "Repeat duration",
+    exact: true,
+  });
+  await duration.click();
+  await page
+    .getByRole("radio", { name: "After a number of entries", exact: true })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "For how long", exact: true }),
+  ).not.toBeVisible();
+  await expect(
+    page.getByLabel("Total recurring entries", { exact: true }),
+  ).toBeVisible();
+  for (const width of [320, 360, 430, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    const a = await frequency.boundingBox(),
+      b = await duration.boundingBox();
+    expect(a.width).toBeGreaterThanOrEqual(140);
+    expect(b.x + b.width).toBeLessThanOrEqual(width);
+    const floatingLabel = await duration
+      .getByText("For how long", { exact: true })
+      .boundingBox();
+    const selectedLabel = await duration
+      .getByText("After a number of entries", { exact: true })
+      .boundingBox();
+    expect(selectedLabel.y).toBeGreaterThanOrEqual(
+      floatingLabel.y + floatingLabel.height,
+    );
+    expect(selectedLabel.y + selectedLabel.height).toBeLessThanOrEqual(
+      b.y + b.height - 4,
+    );
+    if (width >= 360) expect(Math.abs(a.y - b.y)).toBeLessThan(1);
+    else expect(b.y).toBeGreaterThanOrEqual(a.y + a.height);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: `test-results/recurring-layout-${width}.png`,
+      fullPage: true,
+    });
+  }
+  const infoButton = page.getByRole("button", {
+    name: "About recurring transactions",
+    exact: true,
+  });
+  await infoButton.click();
+  await page
+    .getByRole("button", { name: "Close dialog", exact: true })
+    .first()
+    .click({ position: { x: 10, y: 10 } });
+  await expect(
+    page.getByRole("dialog", { name: "Recurring", exact: true }),
+  ).not.toBeVisible();
+  await infoButton.click();
+  await page.goBack();
+  await expect(
+    page.getByRole("dialog", { name: "Recurring", exact: true }),
+  ).not.toBeVisible();
+  await expect(duration).toContainText("After a number of entries");
+});
 async function createSchedule(
   page,
   owner,
@@ -132,7 +347,7 @@ async function createSchedule(
   if (!(await toggle.isChecked())) await toggle.check();
   await expect(
     page.getByLabel("Repeat frequency", { exact: true }),
-  ).toHaveValue("monthly");
+  ).toContainText("Monthly");
   const saved = page.waitForResponse(
     (r) =>
       r.url() === "http://localhost:8791/recurring" &&
@@ -318,7 +533,7 @@ test("admins manage only expense categories and a mandatory recurrence flag keep
   await expect(toggle).toBeDisabled();
   await expect(
     page.getByLabel("Repeat frequency", { exact: true }),
-  ).toHaveValue("monthly");
+  ).toContainText("Monthly");
   await page.getByLabel("Entry amount", { exact: true }).fill("10");
   await expect(page.getByLabel("Entry amount", { exact: true })).toHaveValue(
     "10",

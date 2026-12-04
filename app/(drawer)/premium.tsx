@@ -14,9 +14,11 @@ import {
 import ReceiptStorage, { storageSize } from "../../components/ReceiptStorage";
 import AppScreen from "../components/common/AppScreen";
 import PrimaryButton from "../components/common/PrimaryButton";
+import { useAppBack } from "../../components/BackNavigation";
 
 export default function PremiumScreen() {
   const router = useRouter();
+  const goBack = useAppBack("/(drawer)/receipts");
   const [overview, setOverview] = useState<SubscriptionOverview | null>(null),
     [message, setMessage] = useState(""),
     [interval, setInterval] = useState("monthly"),
@@ -322,10 +324,7 @@ export default function PremiumScreen() {
             {message}
           </Text>
         ) : null}
-        <PrimaryButton
-          title="Back to family receipts"
-          onPress={() => router.replace("/(drawer)/receipts")}
-        />
+        <PrimaryButton title="Back" onPress={goBack} />
       </View>
     </AppScreen>
   );

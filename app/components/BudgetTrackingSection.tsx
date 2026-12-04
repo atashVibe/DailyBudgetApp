@@ -7,6 +7,7 @@ import FormLabel from "./common/FormLabel";
 import { uiTokens as t, dashboardStyles as ui } from "./common/dashboardStyles";
 import { localDate, validBudgetDate } from "../../services/budgetPeriods";
 import { saveBudgetTrackingStart } from "../../services/familySetup";
+import { useBackDismiss } from "../../hooks/useBackDismiss";
 
 export default function BudgetTrackingSection({
   familyId,
@@ -27,6 +28,15 @@ export default function BudgetTrackingSection({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const lock = useRef(false);
+  useBackDismiss(
+    editing && Boolean(startDate),
+    () => {
+      if (busy) return false;
+      setEditing(false);
+      setError("");
+    },
+    { priority: 30 },
+  );
   useEffect(() => {
     if (!editing) {
       setValue(startDate || localDate());

@@ -2,17 +2,16 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import { Modal, Platform, View } from "react-native";
+import { Modal, View } from "react-native";
 import Text from "../app/components/common/AppText";
 import { useRouter } from "expo-router";
 import { auth } from "../services/auth";
 import { signOutFromApp } from "../services/googleAuth";
-import { preserveDashboardHistoryGuard } from "../services/dashboardHistory";
+import { useBackDismiss } from "../hooks/useBackDismiss";
 import PrimaryButton from "../app/components/common/PrimaryButton";
 
 const SignOutContext = createContext<() => void>(() => {});
@@ -24,13 +23,18 @@ export default function SignOutConfirmation({
   children: ReactNode;
 }) {
   const router = useRouter();
-  useEffect(() => {
-    if (Platform.OS === "web") return preserveDashboardHistoryGuard();
-  }, []);
   const [visible, setVisible] = useState(false);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
   const busy = useRef(false);
+  useBackDismiss(
+    visible,
+    () => {
+      if (working) return false;
+      setVisible(false);
+    },
+    { priority: 100 },
+  );
   const request = useCallback(() => {
     if (auth.currentUser) {
       setError("");

@@ -171,7 +171,7 @@ Details: `docs/DASHBOARD_LAYOUT_SESSION_FIXES.md`.
 
 - [x] Prepare upload-entitlement checks for enabling required categories, with server/rule enforcement.
 - [x] Keep long selected filenames and Remove inside a narrow entry form.
-- [x] Confirm Dashboard Back sign-out; preserve cancelled drafts and normal Back/Forward navigation.
+- [x] Back closes temporary UI, follows visited screens and stays on Dashboard; sign-out requires its explicit action. Preserve drafts and normal Back/Forward navigation.
 - [x] Deploy updated receipt Functions/rules through the owner's Cloud Shell (`55c40ae`).
 - [x] Publish the frontend including compact system-picker paperclip (PR #7).
 - [ ] Owner production/device verification of all three reported fixes.

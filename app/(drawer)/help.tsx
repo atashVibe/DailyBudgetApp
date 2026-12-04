@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useBackDismiss } from "../../hooks/useBackDismiss";
 import { Linking, Pressable, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
@@ -58,6 +59,7 @@ export default function HelpScreen() {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  useBackDismiss(open !== null, () => setOpen(null));
   const [supportError, setSupportError] = useState("");
   const matching = topics.filter((topic) =>
     `${topic.title} ${topic.text}`

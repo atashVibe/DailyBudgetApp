@@ -12,6 +12,7 @@ import {
 import Text from "./AppText";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { uiTokens as t, uiStyles as s } from "./dashboardStyles";
+import { useBackDismiss } from "../../../hooks/useBackDismiss";
 export default function SettingsSheet({
   visible,
   title,
@@ -19,6 +20,7 @@ export default function SettingsSheet({
   children,
   onClose,
   busy = false,
+  resetOnBlur = true,
 }: {
   visible: boolean;
   title: string;
@@ -26,11 +28,20 @@ export default function SettingsSheet({
   children: React.ReactNode;
   onClose: () => void;
   busy?: boolean;
+  resetOnBlur?: boolean;
 }) {
   const { width } = useWindowDimensions(),
     wide = width >= 768;
   const latest = useRef({ onClose, busy });
   latest.current = { onClose, busy };
+  useBackDismiss(
+    visible,
+    () => {
+      if (latest.current.busy) return false;
+      latest.current.onClose();
+    },
+    { priority: 100, resetOnBlur },
+  );
   const drag = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,

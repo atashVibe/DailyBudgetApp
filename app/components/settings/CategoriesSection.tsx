@@ -157,6 +157,13 @@ export default function CategoriesSection(p: Props) {
   };
   return (
     <View style={{ gap: 4 }}>
+      {p.isAdmin && (
+        <PrimaryButton
+          variant="text"
+          title={`+ Add category to ${area?.name || "this area"}`}
+          onPress={() => form()}
+        />
+      )}
       <Text style={[s.helper, { textAlign: "right", paddingEnd: 44 }]}>
         Receipt required
       </Text>
@@ -267,13 +274,6 @@ export default function CategoriesSection(p: Props) {
         <Text style={[s.helper, { paddingVertical: 12 }]}>
           No categories in this area yet.
         </Text>
-      )}
-      {p.isAdmin && (
-        <PrimaryButton
-          variant="text"
-          title={`+ Add category to ${area?.name || "this area"}`}
-          onPress={() => form()}
-        />
       )}
       <SettingsSheet
         visible={action !== null}

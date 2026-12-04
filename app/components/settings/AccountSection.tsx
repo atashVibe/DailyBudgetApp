@@ -13,6 +13,7 @@ import {
 import Text from "../common/AppText";
 import type { AccountReauthenticationMethod } from "../../../services/accountDeletion";
 import AppTextInput from "../common/AppTextInput";
+import { useBackDismiss } from "../../../hooks/useBackDismiss";
 
 type Props = {
   accountId: string;
@@ -79,6 +80,14 @@ export default function AccountSection({
     setMessage("");
     setPrepared(false);
   };
+  useBackDismiss(
+    isOpen,
+    () => {
+      if (working) return false;
+      close();
+    },
+    { priority: 100 },
+  );
 
   const handleDelete = async () => {
     if (busy.current || !canDelete || !prepared || preparing) return;
@@ -187,8 +196,8 @@ export default function AccountSection({
             >
               <Text style={styles.modalTitle}>Delete your account?</Text>
               <Text style={styles.warning}>
-                This permanently deletes your Family Budget account and cannot be
-                undone. Shared family receipts stay available to remaining
+                This permanently deletes your Family Budget account and cannot
+                be undone. Shared family receipts stay available to remaining
                 members. If you are the only family member, its receipt
                 originals are submitted for deletion; retained copies may take
                 longer to expire. If you are the family’s only member, its

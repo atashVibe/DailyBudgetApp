@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Text from "../app/components/common/AppText";
 import { uiTokens as t } from "../app/components/common/dashboardStyles";
+import { useBackDismiss } from "../hooks/useBackDismiss";
 
 export default function DashboardDisclosure({
   children,
@@ -10,6 +11,7 @@ export default function DashboardDisclosure({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  useBackDismiss(open, () => setOpen(false));
   return (
     <>
       <Pressable

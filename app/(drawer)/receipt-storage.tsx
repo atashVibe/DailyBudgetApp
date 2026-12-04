@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { Platform, Alert, View } from "react-native";
 import Text from "../components/common/AppText";
-import { useRouter } from "expo-router";
+import { useAppBack } from "../../components/BackNavigation";
 import {
   subscriptionRequest,
   type CleanupReview,
@@ -11,7 +11,7 @@ import { storageSize } from "../../components/ReceiptStorage";
 import AppScreen from "../components/common/AppScreen";
 import PrimaryButton from "../components/common/PrimaryButton";
 export default function ReceiptStorageReview() {
-  const router = useRouter();
+  const goBack = useAppBack("/(drawer)/premium");
   const [preference, setPreference] = useState<"newest" | "oldest">("newest"),
     [review, setReview] = useState<CleanupReview | null>(null),
     [working, setWorking] = useState(false),
@@ -169,10 +169,7 @@ export default function ReceiptStorageReview() {
         {message ? (
           <Text accessibilityLiveRegion="polite">{message}</Text>
         ) : null}
-        <PrimaryButton
-          title="Back to family plan"
-          onPress={() => router.back()}
-        />
+        <PrimaryButton title="Back" onPress={goBack} />
       </View>
     </AppScreen>
   );
