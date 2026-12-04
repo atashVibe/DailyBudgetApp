@@ -1,23 +1,29 @@
-# DailyBudget Next-Session Prompt
+# Family Budget Next-Session Prompt
 
-## Firebase connected; backend privacy correction live — December 4, 2026
+## Android beta and isolated recovery — December 4, 2026
 
-Current branch `codex/beta-release-guidance` updates public deletion wording and
-release evidence after PR #33 merged as `3469229`. Its exact source `9bb4561` passed
-full CI `47302764240` and was deployed successfully only to `receiptsApi(us-west1)`.
-Both live URLs preserve JSON 401 guards. Six focused emulator deletion cases passed;
-no production account cleanup was executed. SMTP password/secrets were not read or
-changed; three existing non-secret parameters were copied to an ignored dotenv
-file to allow deployment. User Firebase CLI authentication is working (15.38.1);
-the official plugin is installed and its incomplete npm cache was repaired, though
-its MCP tools had not appeared in this chat. Do not repeat account connection.
+Current branch `codex/android-beta-recovery-evidence` records current results;
+use `docs/BETA_RELEASE_STATUS.md` and `docs/ANDROID_BETA.md`. PR #34 merged as
+`9e7f65a` after full CI `47305972017`; Pages `47307366486` and live public
+privacy/deletion/terms phone checks passed. Receipt cleanup is deployed from
+`9bb4561`, and invitation sender branding is deployed from `9e7f65a`. Existing
+SMTP parameters/password secret and anonymous JSON 401 guards are preserved. No
+production account was deleted and no invitation email was sent.
 
-STANDARD default database and READY backup copies in `us-west2` are directly
-verified, including the December 3 snapshot. Complete the tested public guidance
-publication, then continue operational recovery and Android beta preparation.
-Expo login was requested with `npx --no-install eas login --browser` for the existing
-atashvibe project. Check current sign-in before asking again. Preserve the Android-
-first/private-beta target and deferred Apple/advanced reports; no paid activation.
+Firebase CLI and Expo owner authentication both work; do not ask to reconnect.
+The official Firebase plugin is installed; CLI fallback is available if MCP tools
+remain absent. Android preview build `d7c9aa8b-f9df-43c6-be62-9163e7a42e38` uses the
+existing key, frozen credentials and source `803ab5c`. Preview and production EAS
+environments now include the existing public receipt API address. Preserve Expo
+project/package IDs. Artifact and native evidence belong in `docs/ANDROID_BETA.md`.
+
+The December 3 backup was restored successfully into a separate closed database,
+owner aggregate reads/anonymous denial passed, and the temporary copy was removed.
+See `docs/CLOUD_READINESS.md`; preserve the existing daily/14-day schedule and USD
+10 budget. Independent receipt-original recovery, effective IAM, delivered alerts,
+physical-device flows, external provider labels and Play Console still need their
+own evidence. Keep Android-first/private-beta scope, deferred Apple/reports and
+disabled purchasing. Older checkpoints below are historical, not current blockers.
 
 ## Active beta completion — December 4, 2026
 

@@ -20,6 +20,13 @@ work and advanced reports remain deferred; no new payment activation is inferred
   rather than absent from the machine. Local Firebase demo emulators now run with it.
 - Android JavaScript/Hermes export of the current app succeeded. This is a bundle
   check, not a signed APK/AAB, Play upload or physical-device test.
+- Signed Android preview build `d7c9aa8b-f9df-43c6-be62-9163e7a42e38` finished from
+  `803ab5c`. The APK signature matches the existing Firebase registration, its
+  launcher label is Family Budget, target API is 36, and ZIP/64-bit ELF 16 KB
+  alignment checks pass. See [artifact and installation](ANDROID_BETA.md).
+- The signed APK installs and opens its login/public pages in an isolated Android
+  16/API 36.1 emulator without app runtime error logs. A signed-out cold reopen
+  passes. These are native startup checks; physical/signed-in flows remain pending.
 
 ## Published backend milestone: deletion attribution
 
@@ -54,8 +61,9 @@ backend deployment, with a separate policy date rather than changing Terms' date
    an incomplete npm package cache was preserved and replaced, and CLI 15.38.1 is
    working. Plugin tools had not appeared in the current chat, so CLI access was
    used. The ChatGPT/Firebase accounts can be different. Never request credentials.
-2. The existing Expo account is not signed in (`eas whoami`: Not logged in).
-   A signed Android build needs its existing account/signing setup. Preserve Expo
+2. The existing Expo owner `atashvibe` is signed in. Android preview build
+   `d7c9aa8b-f9df-43c6-be62-9163e7a42e38` uses the existing signing key with frozen
+   credentials. See [build and phone acceptance steps](ANDROID_BETA.md). Preserve Expo
    project `ea0aacef-0a9f-4e46-b0a1-54b8317cc95b` and package
    `com.atashvibe.dailybudget`.
 3. Play Console access and actual store-account status must be inspected before
@@ -64,14 +72,17 @@ backend deployment, with a separate policy date rather than changing Terms' date
 ## Remaining acceptance work
 
 - Verified the STANDARD `(default)` database and READY managed backup copies in
-  `us-west2`, including snapshot `2026-12-03T15:54:41.916848Z`. An isolated restore, receipt
-  original recovery, effective access controls and actual notification delivery
-  remain to be verified.
+  `us-west2`, including snapshot `2026-12-03T15:54:41.916848Z`. An isolated restore
+  completed successfully; aggregate counts were readable by the owner, anonymous
+  reads returned 403, and the temporary database was removed. Receipt-original
+  recovery, effective access controls and actual notification delivery remain open.
   Preserve the existing daily/14-day database schedule and USD 10 budget; do not
   create duplicates from stale unchecked roadmap entries.
-- Receipt API cleanup is deployed after exact-head CI. Verify remaining live backend
-  branding while preserving existing SMTP credentials and invocation policy.
-- Produce and install the signed Android internal-testing build, then record real
+- Receipt API cleanup is deployed after exact-head CI. The separate invitation API
+  was deployed from published source `9e7f65a` for Family Budget sender/subject
+  branding, preserving SMTP parameters/password secret. Both invitation URLs reject
+  anonymous sending with application JSON 401; no real email was sent.
+- The signed direct-install Android beta APK is ready. Record real
   login/reopen, two-member sharing, receipts, recurring posting with devices closed,
   editing and account-deletion results using spare accounts and test data.
 - Prepare the store listing and declarations from the actual tested build and
