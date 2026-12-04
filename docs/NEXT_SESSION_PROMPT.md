@@ -1,5 +1,24 @@
 # DailyBudget Next-Session Prompt
 
+## Firebase connected; backend privacy correction live — December 4, 2026
+
+Current branch `codex/beta-release-guidance` updates public deletion wording and
+release evidence after PR #33 merged as `3469229`. Its exact source `9bb4561` passed
+full CI `47302764240` and was deployed successfully only to `receiptsApi(us-west1)`.
+Both live URLs preserve JSON 401 guards. Six focused emulator deletion cases passed;
+no production account cleanup was executed. SMTP password/secrets were not read or
+changed; three existing non-secret parameters were copied to an ignored dotenv
+file to allow deployment. User Firebase CLI authentication is working (15.38.1);
+the official plugin is installed and its incomplete npm cache was repaired, though
+its MCP tools had not appeared in this chat. Do not repeat account connection.
+
+STANDARD default database and READY backup copies in `us-west2` are directly
+verified, including the December 3 snapshot. Complete the tested public guidance
+publication, then continue operational recovery and Android beta preparation.
+Expo login was requested with `npx --no-install eas login --browser` for the existing
+atashvibe project. Check current sign-in before asking again. Preserve the Android-
+first/private-beta target and deferred Apple/advanced reports; no paid activation.
+
 ## Active beta completion — December 4, 2026
 
 The owner authorized finishing Family Budget and prefers manual commands when a

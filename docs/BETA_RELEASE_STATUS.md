@@ -21,10 +21,10 @@ work and advanced reports remain deferred; no new payment activation is inferred
 - Android JavaScript/Hermes export of the current app succeeded. This is a bundle
   check, not a signed APK/AAB, Play upload or physical-device test.
 
-## Current code milestone: deletion attribution
+## Published backend milestone: deletion attribution
 
 The prior client cleanup could only remove financial attribution from current
-families. The authenticated deletion backend now prepares cleanup of the deleting
+families. The authenticated deletion backend now performs cleanup of the deleting
 UID's creator/author fields across current and former families, keeping financial
 records, categories, custom areas, notes and other members' identities.
 
@@ -37,16 +37,23 @@ recurring cleanup, billing bindings and the existing user-confirmation flow rema
 Changes: `functions/src/personal-attribution.mjs`, `functions/src/service.mjs`,
 and `tests/receipts.integration.test.mjs`. Focused local emulator checks cover
 former-family preservation, verified-email ownership, spoofed target IDs,
-multi-chunk cleanup, ownership changes, retries and receipt drafts. The matching
-full CI run and authenticated backend deployment are required before calling this
-milestone published. Existing privacy pages remain unchanged until deployment.
+multi-chunk cleanup, ownership changes, retries and receipt drafts. All six focused
+cases and full CI `47302764240` passed. Only `receiptsApi` in `us-west1` was deployed
+from `9bb456174234ed250c392d07672e61cc79b86a81`; PR #33 merged as `3469229`.
+Both the existing Cloud Functions URL and Cloud Run URL reject anonymous access
+and anonymous cleanup probes with the expected application JSON 401. No production
+cleanup request or financial migration was executed. The existing non-secret SMTP
+parameters were preserved locally in an ignored dotenv file; no password secret
+was accessed or reset. Public privacy/deletion wording is updated after this
+backend deployment, with a separate policy date rather than changing Terms' date.
 
 ## Access needed to finish release work
 
-1. Firebase owner authentication on this computer, either via the official plugin
-   or Firebase CLI. The ChatGPT and Firebase Google accounts can be different.
-   The owner chose manual CLI instructions; use the existing `dailybudget-35c26`
-   project and never request passwords, keys or tokens in chat.
+1. Firebase owner authentication is verified, including the three existing
+   registered apps in `dailybudget-35c26`. The official Firebase plugin is installed;
+   an incomplete npm package cache was preserved and replaced, and CLI 15.38.1 is
+   working. Plugin tools had not appeared in the current chat, so CLI access was
+   used. The ChatGPT/Firebase accounts can be different. Never request credentials.
 2. The existing Expo account is not signed in (`eas whoami`: Not logged in).
    A signed Android build needs its existing account/signing setup. Preserve Expo
    project `ea0aacef-0a9f-4e46-b0a1-54b8317cc95b` and package
@@ -56,12 +63,14 @@ milestone published. Existing privacy pages remain unchanged until deployment.
 
 ## Remaining acceptance work
 
-- Verify current cloud metadata, READY backup copies, an isolated restore, receipt
-  original recovery, effective access controls and actual notification delivery.
+- Verified the STANDARD `(default)` database and READY managed backup copies in
+  `us-west2`, including snapshot `2026-12-03T15:54:41.916848Z`. An isolated restore, receipt
+  original recovery, effective access controls and actual notification delivery
+  remain to be verified.
   Preserve the existing daily/14-day database schedule and USD 10 budget; do not
   create duplicates from stale unchecked roadmap entries.
-- Deploy the reviewed receipt API cleanup after exact-head CI; verify live backend
-  branding and preserve existing SMTP credentials and invocation policy.
+- Receipt API cleanup is deployed after exact-head CI. Verify remaining live backend
+  branding while preserving existing SMTP credentials and invocation policy.
 - Produce and install the signed Android internal-testing build, then record real
   login/reopen, two-member sharing, receipts, recurring posting with devices closed,
   editing and account-deletion results using spare accounts and test data.
