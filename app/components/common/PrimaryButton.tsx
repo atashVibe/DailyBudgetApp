@@ -4,6 +4,8 @@ import {
   StyleSheet,
   Pressable,
   type AccessibilityState,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
 import Text from "./AppText";
 import { uiTokens } from "./dashboardStyles";
@@ -16,6 +18,7 @@ type Props = {
   variant?: "primary" | "outline" | "text" | "danger";
   accessibilityLabel?: string;
   accessibilityState?: AccessibilityState;
+  style?: StyleProp<ViewStyle>;
 };
 
 export default function PrimaryButton({
@@ -26,6 +29,7 @@ export default function PrimaryButton({
   variant = "primary",
   accessibilityLabel,
   accessibilityState,
+  style,
 }: Props) {
   const isDisabled = disabled || loading;
   const [hovered, setHovered] = useState(false);
@@ -56,6 +60,7 @@ export default function PrimaryButton({
             : variant === "danger"
               ? styles.dangerButton
               : null,
+        style,
         (pressed || hovered) && {
           backgroundColor:
             variant === "primary"

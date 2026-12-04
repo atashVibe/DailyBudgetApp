@@ -1,4 +1,7 @@
-import { dismissQuickStartAutomatically } from "./quick-start-test-helper.mjs";
+import {
+  dismissQuickStartAutomatically,
+  openDashboardExtras,
+} from "./quick-start-test-helper.mjs";
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   await dismissQuickStartAutomatically(page);
@@ -66,13 +69,9 @@ test("Google popup sign-in can be cancelled, retried and restored without enteri
   await popup.locator("#email-input").fill("receipts@example.test");
   await popup.locator("#display-name-input").fill("Demo Google User");
   await popup.getByRole("button", { name: "Sign in with Google.com" }).click();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   await page.goto("/login");
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   await expect(page.getByPlaceholder("Enter your email")).toHaveCount(0);
 });
 
@@ -108,9 +107,7 @@ test("shared family receipts work through the real web interface against isolate
     .getByText("Sign in", { exact: true })
     .filter({ visible: true })
     .click();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   await page.getByPlaceholder("0.00").fill("12.50");
   await page.getByText("Add entry", { exact: true }).click();
   await expect(page.getByLabel(/\$12\.50 - Groceries/).first()).toBeVisible();
@@ -232,9 +229,7 @@ test("family admins require category receipts and entry-form attachments gate sa
     .getByText("Sign in", { exact: true })
     .filter({ visible: true })
     .click();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   await page.goto("/settings");
   await page
     .getByRole("button", {
@@ -336,6 +331,8 @@ test("family admins require category receipts and entry-form attachments gate sa
     exact: true,
   });
   await expect(update).toBeEnabled();
+  await openDashboardExtras(page);
+
   await page
     .getByPlaceholder("Optional note")
     .fill("Edited with existing receipt");
@@ -405,9 +402,7 @@ test("free families see Premium information while ordinary Premium-family member
     .getByText("Sign in", { exact: true })
     .filter({ visible: true })
     .click();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   const info = page.getByRole("button", {
     name: "About Premium receipt attachments",
     exact: true,
@@ -491,10 +486,10 @@ test("long receipt filenames keep Remove inside a narrow form and dashboard Back
     .getByText("Sign in", { exact: true })
     .filter({ visible: true })
     .click();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   await page.getByPlaceholder("0.00").fill("8.50");
+  await openDashboardExtras(page);
+
   await page.getByPlaceholder("Optional note").fill("Keep this unsaved entry");
   const name = "17948713060775953945449668494971" + "9".repeat(100) + ".jpg";
   const jpeg = await sharp({
@@ -535,9 +530,7 @@ test("long receipt filenames keep Remove inside a narrow form and dashboard Back
   await expect(remove).toBeVisible();
   // Reload also preserves the authenticated session.
   await page.reload();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   // Back from Settings returns normally, without signing out or showing this dialog.
   await page.getByRole("button", { name: "Show navigation menu" }).click();
   await page
@@ -545,18 +538,14 @@ test("long receipt filenames keep Remove inside a narrow form and dashboard Back
     .click();
   await expect(page.getByText("Budget areas", { exact: true })).toBeVisible();
   await page.goBack();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   await expect(
     page.getByText("Sign out of Family Budget?", { exact: true }),
   ).toHaveCount(0);
   await page.goForward();
   await expect(page.getByText("Budget areas", { exact: true })).toBeVisible();
   await page.goBack();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   await expect(
     page.getByText("Sign out of Family Budget?", { exact: true }),
   ).toHaveCount(0);
@@ -600,9 +589,7 @@ test("receipt attachment field opens one system picker for photos and PDFs, canc
     .getByText("Sign in", { exact: true })
     .filter({ visible: true })
     .click();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   await page.getByPlaceholder("0.00").fill("6.00");
   const clip = page.getByRole("button", {
     name: "Attach receipt",
@@ -613,7 +600,7 @@ test("receipt attachment field opens one system picker for photos and PDFs, canc
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(
     page.viewportSize().width,
   );
-  expect(bounds.height).toBeLessThanOrEqual(48);
+  expect(bounds.height).toBe(50);
   await expect(
     page.getByRole("button", { name: "Choose a receipt photo", exact: true }),
   ).toHaveCount(0);
@@ -681,9 +668,7 @@ test("reference dashboard has tall fields, editable category icons and restores 
     .locator('input[placeholder="Enter your password"]:visible')
     .fill("EmulatorOnly123!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   expect(
     (await page.getByPlaceholder("0.00").boundingBox()).height,
   ).toBeGreaterThanOrEqual(48);
@@ -722,7 +707,7 @@ test("reference dashboard has tall fields, editable category icons and restores 
     page.getByText("Choose a category icon", { exact: true }),
   ).toHaveCount(0);
   await page.goto("/login"); // A saved Android home-screen link must restore, not demand another password.
-  await expect(page.getByText("Budget overview", { exact: true })).toBeVisible({
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible({
     timeout: 20000,
   });
   await expect(
@@ -747,7 +732,7 @@ test("reference dashboard has tall fields, editable category icons and restores 
   await page
     .getByRole("button", { name: "Retry loading account", exact: true })
     .click();
-  await expect(page.getByText("Budget overview", { exact: true })).toBeVisible({
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible({
     timeout: 22000,
   });
 });
@@ -782,9 +767,7 @@ test("phone controls stay aligned and Edit reveals the entry form", async ({
     .locator('input[placeholder="Enter your password"]:visible')
     .fill("EmulatorOnly123!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   // The form can render while the spending read still shows a skeleton.
   await expect(page.getByTestId("budget-overview-card")).toBeVisible();
   const date = page.getByLabel("Entry date", { exact: true });
@@ -792,7 +775,7 @@ test("phone controls stay aligned and Edit reveals the entry form", async ({
   await expect(date).toBeVisible();
   const dateBox = await date.boundingBox(),
     amountBox = await amount.boundingBox();
-  expect(Math.abs(dateBox.height - 48)).toBeLessThanOrEqual(1);
+  expect(Math.abs(dateBox.height - 50)).toBeLessThanOrEqual(1);
   expect(amountBox.y).toBeLessThan(dateBox.y);
   expect(amountBox.height).toBeGreaterThanOrEqual(48);
   const assertSameLine = async (left, right) => {
@@ -812,8 +795,8 @@ test("phone controls stay aligned and Edit reveals the entry form", async ({
   });
   const budgetInfoBox = await budgetInfo.boundingBox();
   const receiptInfoBox = await info.boundingBox();
-  expect(receiptInfoBox.width).toBe(20);
-  expect(receiptInfoBox.height).toBe(20);
+  expect(receiptInfoBox.width).toBe(44);
+  expect(receiptInfoBox.height).toBe(44);
   expect(receiptInfoBox.width).toBe(budgetInfoBox.width);
   expect(receiptInfoBox.height).toBe(budgetInfoBox.height);
   const glyphStyle = (button) =>
@@ -839,7 +822,13 @@ test("phone controls stay aligned and Edit reveals the entry form", async ({
   ).toBeVisible();
   await budgetInfo.click();
   await expect(budgetInfo).toHaveAttribute("aria-expanded", "false");
-  await assertSameLine(page.getByText("Receipt", { exact: true }), info);
+  const receiptLabelBox = await page
+    .getByText("Receipt", { exact: true })
+    .boundingBox();
+  expect(receiptLabelBox.y).toBeLessThan(
+    receiptInfoBox.y + receiptInfoBox.height,
+  );
+  expect(receiptLabelBox.x).toBeLessThan(receiptInfoBox.x);
   await info.click();
   await expect(
     page.getByText("To attach a receipt, upgrade your family to Premium.", {
@@ -872,6 +861,8 @@ test("phone controls stay aligned and Edit reveals the entry form", async ({
   expect(view.content).toBeLessThanOrEqual(view.width);
   expect(view.overflowing).toBe(false);
   await amount.fill("7.45");
+  await openDashboardExtras(page);
+
   await page.getByPlaceholder("Optional note").fill("Phone edit regression");
   await page.getByRole("button", { name: "Add entry", exact: true }).click();
   // Edit must reveal the always-visible form without changing the entry defaults.
@@ -922,9 +913,7 @@ test("a brief mobile cloud interruption recovers without reporting a sign-in fai
     .locator('input[placeholder="Enter your password"]:visible')
     .fill("EmulatorOnly123!");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   await page.route("**/google.firestore.v1.Firestore/**", (route) =>
     route.abort(),
   );
@@ -949,9 +938,9 @@ test("a brief mobile cloud interruption recovers without reporting a sign-in fai
     void page.unroute("**/google.firestore.v1.Firestore/**");
   }, 12000);
   try {
-    await expect(
-      page.getByText("Budget overview", { exact: true }),
-    ).toBeVisible({ timeout: 40000 });
+    await expect(page.getByText("Allowance left", { exact: true })).toBeVisible(
+      { timeout: 40000 },
+    );
     expect(await page.evaluate(() => window.connectionErrorShown)).toBe(false);
     await expect(
       page.locator('input[placeholder="Enter your email"]:visible'),
@@ -1060,7 +1049,9 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
     await expect(overview.getByText("$150.00", { exact: true })).toBeVisible();
     await expect(overview.getByText(/left, about| a day$/)).toHaveCount(0);
     await expect(overview.getByText(/spent \(/)).toHaveCount(0);
-    await expect(page.getByTestId("daily-budget-figures")).toContainText("$300.00");
+    await expect(page.getByTestId("daily-budget-figures")).toContainText(
+      "$300.00",
+    );
     await expect(
       overview.getByText("On track, $150.00 under pace", { exact: true }),
     ).toBeVisible();
@@ -1081,9 +1072,9 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
     await expect(
       page.getByRole("button", { name: "Toggle entry form" }),
     ).toHaveCount(0);
-    await expect(page.getByLabel("Budget area", { exact: true })).toHaveValue(
-      `${uid}-area`,
-    );
+    await expect(
+      page.getByRole("button", { name: "Budget area", exact: true }),
+    ).toContainText("Daily Expenses");
     await expect(
       page.getByRole("button", { name: "Entry category", exact: true }),
     ).toContainText("Groceries");
@@ -1142,7 +1133,9 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
     await expect(page.getByText("Entry added", { exact: true })).toBeVisible();
     await expect(page.getByText("+$12.50", { exact: true })).toBeVisible();
     await expect(overview.getByText("$150.00", { exact: true })).toBeVisible();
-    await expect(page.getByTestId("daily-budget-figures")).toContainText("$300.00");
+    await expect(page.getByTestId("daily-budget-figures")).toContainText(
+      "$300.00",
+    );
     expect(Number(await progress.getAttribute("aria-valuenow"))).toBeCloseTo(
       (300 / 900) * 100,
       5,
@@ -1188,7 +1181,9 @@ test("dashboard polish keeps earned allowance, whole-period spending and every e
         exact: true,
       }),
     ).toHaveAttribute("aria-valuenow", "0");
-    await expect(page.getByTestId("daily-budget-figures")).toContainText("-$30.00");
+    await expect(page.getByTestId("daily-budget-figures")).toContainText(
+      "-$30.00",
+    );
     await expect(overview.getByText("$480.00", { exact: true })).toBeVisible();
     // An exact cent-level pace match must not turn amber due to binary rounding.
     await page.clock.setFixedTime(new Date("2026-11-07T12:00:00"));

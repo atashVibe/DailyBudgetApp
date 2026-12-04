@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useState } from "react";
 import { Alert, Modal, Platform, View, Pressable } from "react-native";
 import Text from "./common/AppText";
+import { compactDashboard as compact } from "../../components/compactDashboardStyles";
 import {
   dashboardStyles as ui,
   uiTokens as tokens,
@@ -158,7 +159,7 @@ export default function RecentEntriesList({
   };
 
   return (
-    <View style={ui.card} testID="recent-entries-card">
+    <View style={[ui.card, compact.card]} testID="recent-entries-card">
       <View
         style={{
           flexDirection: "row",
@@ -177,7 +178,7 @@ export default function RecentEntriesList({
               setVisibleCount(visibleCount === 3 ? entries.length : 3)
             }
             style={{
-              minHeight: 48,
+              minHeight: 44,
               paddingLeft: 8,
               flexDirection: "row",
               alignItems: "center",
@@ -291,7 +292,7 @@ export default function RecentEntriesList({
               >
                 <View
                   style={{
-                    minHeight: 56,
+                    minHeight: 52,
                     flexDirection: "row",
                     alignItems: "center",
                     gap: 8,

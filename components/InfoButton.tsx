@@ -7,11 +7,18 @@ type Props = {
   hint?: string;
   expanded: boolean;
   onPress: () => void;
+  largeTarget?: boolean;
 };
 
 // Use this for every information action. Keep the approved Budget Overview
 // appearance here rather than adding per-screen size, color or border overrides.
-export default function InfoButton({ label, hint, expanded, onPress }: Props) {
+export default function InfoButton({
+  label,
+  hint,
+  expanded,
+  onPress,
+  largeTarget = false,
+}: Props) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -21,7 +28,7 @@ export default function InfoButton({ label, hint, expanded, onPress }: Props) {
       aria-expanded={expanded}
       hitSlop={14}
       onPress={onPress}
-      style={styles.button}
+      style={[styles.button, largeTarget && { width: 44, height: 44 }]}
     >
       <Ionicons
         name="information-circle-outline"

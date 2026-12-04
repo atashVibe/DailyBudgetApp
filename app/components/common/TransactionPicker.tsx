@@ -12,16 +12,19 @@ import {
   isDefaultTransaction,
 } from "../../../services/transactionTypes";
 import type { Category } from "../../../services/categories";
+import { compactDashboard as compact } from "../../../components/compactDashboardStyles";
 export default function TransactionPicker({
   value,
   onChange,
   categories,
   disabled = false,
+  floatingLabel,
 }: {
   value: string;
   onChange: (value: string) => void;
   categories: Category[];
   disabled?: boolean;
+  floatingLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -85,12 +88,25 @@ export default function TransactionPicker({
             paddingHorizontal: 12,
             opacity: disabled ? 0.55 : 1,
           },
+          floatingLabel ? compact.field : null,
         ]}
       >
-        <Text numberOfLines={1} style={[ui.name, { flex: 1 }]}>
+        {floatingLabel ? (
+          <Text pointerEvents="none" style={compact.floatingLabel}>
+            {floatingLabel}
+          </Text>
+        ) : null}
+        <Text
+          numberOfLines={1}
+          style={[ui.name, floatingLabel ? compact.value : null, { flex: 1 }]}
+        >
           {label}
         </Text>
-        <Ionicons name="chevron-down" size={18} color={t.muted} />
+        <Ionicons
+          name="chevron-down"
+          size={floatingLabel ? 16 : 18}
+          color={t.muted}
+        />
       </Pressable>
       <SettingsSheet
         visible={open}

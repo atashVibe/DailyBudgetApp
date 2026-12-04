@@ -66,6 +66,9 @@ test("confirmed tracking start drives the simplified dashboard without altering 
     (await db.doc(`families/${owner.familyId}`).get()).data()
       .budgetTrackingStartDate,
   ).toBeUndefined();
+  await finances
+    .getByRole("button", { name: "Budget details", exact: true })
+    .click();
   await page
     .getByLabel("Budget tracking start date", { exact: true })
     .fill("2026-07-10");
@@ -120,11 +123,9 @@ test("confirmed tracking start drives the simplified dashboard without altering 
   await page
     .getByTestId("new-entry-card")
     .screenshot({ path: test.info().outputPath("new-entry-reference.png") });
-  await page
-    .getByTestId("recent-entries-card")
-    .screenshot({
-      path: test.info().outputPath("recent-entries-reference.png"),
-    });
+  await page.getByTestId("recent-entries-card").screenshot({
+    path: test.info().outputPath("recent-entries-reference.png"),
+  });
   for (const [id, date, type, amount] of existing) {
     const stored = (await db.doc(`entries/${owner.uid}-${id}`).get()).data();
     expect([stored.date, stored.type, stored.amount, stored.note]).toEqual([
@@ -227,7 +228,7 @@ async function login(page, account, inviteCode, destination) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(
     page.getByText(
-      destination || (inviteCode ? "Join a family" : "Budget overview"),
+      destination || (inviteCode ? "Join a family" : "Allowance left"),
       {
         exact: true,
       },
@@ -425,7 +426,7 @@ test("emailed code and link survive Google sign-in; joining is explicit and emai
       .getByRole("button", { name: "Join this family", exact: true })
       .click();
     await expect(
-      invited.getByText("Budget overview", { exact: true }),
+      invited.getByText("Allowance left", { exact: true }),
     ).toBeVisible();
     const profile = (await db.doc(`users/${user.uid}`).get()).data();
     expect(profile.activeFamilyId).toBe(owner.familyId);
@@ -514,7 +515,7 @@ test("password signup from an invitation grants no family access until email is 
       .getByRole("button", { name: "Join this family", exact: true })
       .click();
     await expect(
-      invited.getByText("Budget overview", { exact: true }),
+      invited.getByText("Allowance left", { exact: true }),
     ).toBeVisible();
     expect(
       (await db.doc(`users/${user.uid}`).get()).data().activeFamilyId,
@@ -606,7 +607,7 @@ test("new-family creation is atomic and a failed signup cannot delete an existin
       .getByRole("button", { name: "Save setup", exact: true })
       .click();
     await expect(
-      fresh.getByText("Budget overview", { exact: true }),
+      fresh.getByText("Allowance left", { exact: true }),
     ).toBeVisible({ timeout: 30000 });
     const user = await auth.getUserByEmail(recipient);
     const profile = (await db.doc(`users/${user.uid}`).get()).data();
@@ -667,9 +668,7 @@ test("a signed-in account without a profile can create its initial family atomic
     page.getByText("Set up your family", { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Set up later", exact: true }).click();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   const profile = (await db.doc(`users/${account.uid}`).get()).data();
   expect(
     (await db.doc(`families/${profile.activeFamilyId}`).get()).data().createdBy,
@@ -801,9 +800,7 @@ test("new admins save a monthly income plan, daily budget and named business wit
   ).toBe(0);
   await context.setOffline(false);
   await page.getByRole("button", { name: "Save setup", exact: true }).click();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   let family = (await db.doc(`families/${familyId}`).get()).data();
   expect(family.dailyBudget).toBe(65.75);
   expect(family.setup.incomeSources).toEqual([
@@ -864,9 +861,7 @@ test("new admins save a monthly income plan, daily budget and named business wit
   ).toHaveValue("Mia Studio");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByRole("button", { name: "Save setup", exact: true }).click();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   family = (await db.doc(`families/${familyId}`).get()).data();
   expect(family.setup.businessAreaId).toBe(areaId);
   expect(
@@ -882,9 +877,7 @@ test("new admins save a monthly income plan, daily budget and named business wit
     true,
   );
   await page.reload();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   await expect(
     page.getByText("Set up your family", { exact: true }),
   ).toHaveCount(0);
@@ -911,9 +904,7 @@ test("members can use searchable Help but cannot open admin setup or change fami
   await page.setViewportSize({ width: 360, height: 800 });
   await login(page, member);
   await page.goto("/admin-setup");
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   await page.goto("/settings");
   await expect(
     page.getByText("Family settings", { exact: true }).last(),
@@ -1300,9 +1291,7 @@ test("branded verification requires confirmation, preserves joining and lets a m
   await page
     .getByRole("button", { name: "Join this family", exact: true })
     .click();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   await page.goto("/account", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Leave family", exact: true }).click();
   let dialog = page.getByRole("dialog", { name: "Leave family?", exact: true });
@@ -1394,9 +1383,7 @@ test("branded verification requires confirmation, preserves joining and lets a m
     page.getByText("Set up your family", { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Set up later", exact: true }).click();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   expect(
     (await db.doc(`users/${recipient.uid}`).get()).data().activeFamilyId,
   ).not.toBe(owner.familyId);
@@ -1706,14 +1693,14 @@ test("Google account creation is available on signup and keeps a fresh invitatio
       .getByRole("button", { name: "Join this family", exact: true })
       .click();
     await expect(
-      invited.getByText("Budget overview", { exact: true }),
+      invited.getByText("Allowance left", { exact: true }),
     ).toBeVisible();
     expect(
       (await db.doc(`users/${user.uid}`).get()).data().activeFamilyId,
     ).toBe(owner.familyId);
     await invited.reload({ waitUntil: "domcontentloaded" });
     await expect(
-      invited.getByText("Budget overview", { exact: true }),
+      invited.getByText("Allowance left", { exact: true }),
     ).toBeVisible({ timeout: 30000 });
     expect(providerRequests).toBe(1);
   } finally {
@@ -1906,9 +1893,7 @@ test("first-use Family Budget guide has four steps, persists completion and can 
     )
     .toBe(1);
   await page.reload();
-  await expect(
-    page.getByText("Budget overview", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
   await expect(guide).not.toBeVisible();
   await page.goto("/settings");
   await page
