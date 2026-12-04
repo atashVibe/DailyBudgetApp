@@ -10,6 +10,7 @@ import {
 import { validateOriginal } from "./files.mjs";
 import { createEntryDraftService, receiptTarget } from "./entry-drafts.mjs";
 import { createFamilyContext } from "./family-context.mjs";
+import { scrubPersonalAttribution } from "./personal-attribution.mjs";
 const pendingStates = ["prepared", "cleanup_pending", "retained"];
 export function publicRecord(record) {
   const result = { ...record };
@@ -866,6 +867,7 @@ export function createReceiptService({
     );
   }
   async function purgeAccount(uid) {
+    const user = await auth.getUser(identifier(uid));
     await entryDrafts.purgeDrafts(uid);
     // Leaving/deleting an account must not erase other members' shared files.
     const memberships = await db
@@ -914,10 +916,17 @@ export function createReceiptService({
         });
       });
     }
+    await scrubPersonalAttribution({
+      db,
+      uid,
+      // An unverified email address is not proof that this account owns every
+      // invitation addressed to it. Never remove another recipient's invites.
+      verifiedEmail: user.emailVerified ? user.email : null,
+    });
     return {
       accepted: true,
       message:
-        "Shared receipts remain for other family members; sole-member family originals are submitted for deletion.",
+        "Shared records remain for other family members with your account attribution removed; sole-member family originals are submitted for deletion.",
     };
   }
   async function maintain() {

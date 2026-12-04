@@ -1,5 +1,22 @@
 # DailyBudget Project Log
 
+## Beta completion audit and former-family attribution cleanup — December 4, 2026
+
+The owner gave full authorization to finish the project, using the existing stable
+private-beta/Android-first target. Confirmed PR #32 merged at `842f8a2`, verification
+`47218904037` and Pages `47296872421` passed, and the new live bundle/mobile login
+were verified. The current source's Android Hermes export also passes; this is not
+a signed native build. Found Android Studio's installed Java 21 and successfully
+ran focused Auth/Firestore/Storage emulator tests locally.
+
+Prepared trusted account-deletion cleanup for creator/author attribution across
+former families, preserving shared budget records and other members' identities.
+Verified-email checks protect unrelated invitation recipients; transactional
+ownership rechecks, bounded chunks and retries are covered by regression tests.
+Full CI and owner-authenticated receipt API deployment are the publication gates.
+No production records were changed. Firebase/Expo sign-in and real-device/store
+evidence remain necessary; see [current beta status](BETA_RELEASE_STATUS.md).
+
 ## Independent Daily Expenses and optional overall finances — December 3, 2026
 
 Prepared on `codex/separate-daily-expenses` for owner-authorized deployment. Family Budget branding and
