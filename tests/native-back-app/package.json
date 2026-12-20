@@ -2,5 +2,5 @@
   "name": "family-budget-native-back-fixture",
   "version": "1.0.0",
   "private": true,
-  "main": "../native-back-fixture.tsx"
+  "main": "index.js"
 }

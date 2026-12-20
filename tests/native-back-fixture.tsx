@@ -11,6 +11,7 @@ import {
   type DrawerContentComponentProps,
 } from "@react-navigation/drawer";
 import { BackNavigationProvider } from "../components/BackNavigation";
+import NativeDrawerBackGuard from "../components/NativeDrawerBackGuard";
 import AppBackButton from "../components/AppBackButton";
 import DashboardDisclosure from "../components/DashboardDisclosure";
 import { useDashboardBack } from "../hooks/useDashboardBack";
@@ -63,15 +64,20 @@ function DrawerLayout() {
   return (
     <Drawer
       backBehavior="history"
+      screenLayout={({ children, navigation }) => (
+        <NativeDrawerBackGuard navigation={navigation}>
+          {children}
+        </NativeDrawerBackGuard>
+      )}
       drawerContent={(props) => <Menu {...props} />}
-      screenOptions={{
+      screenOptions={({ navigation }) => ({
         headerLeft: () => (
           <View style={{ flexDirection: "row" }}>
-            <AppBackButton />
+            <AppBackButton navigation={navigation} />
             <DrawerToggleButton />
           </View>
         ),
-      }}
+      })}
     >
       <Drawer.Screen name="dashboard" options={{ title: "Dashboard" }} />
       <Drawer.Screen name="settings" options={{ title: "Family settings" }} />
@@ -147,7 +153,10 @@ function Help() {
   return <Text>Native help page</Text>;
 }
 const modules = {
-  "./_layout.tsx": { default: Root },
+  "./_layout.tsx": {
+    default: Root,
+    unstable_settings: { initialRouteName: "login" },
+  },
   "./login.tsx": { default: Login },
   "./(drawer)/_layout.tsx": { default: DrawerLayout },
   "./(drawer)/dashboard.tsx": { default: Dashboard },

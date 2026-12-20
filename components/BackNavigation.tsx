@@ -6,17 +6,10 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { BackHandler, Platform } from "react-native";
-import { CommonActions, DrawerActions } from "@react-navigation/native";
-import {
-  usePathname,
-  useRouter,
-  useSegments,
-  useNavigationContainerRef,
-  type Href,
-} from "expo-router";
+import { Platform } from "react-native";
+import { usePathname, useRouter, useSegments, type Href } from "expo-router";
 import { uiBackStack } from "./uiBackStack";
-import { handleNativeBack, hasDrawerBackHistory } from "./nativeBack";
+import { useDrawerBack, type BackNavigation } from "../hooks/useDrawerBack";
 
 const key = "familyBudgetUiBack";
 type Marker = { kind: "before" | "guard"; path: string; hasPrevious: boolean };
@@ -28,45 +21,12 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
   const router = useRouter(),
     pathname = usePathname(),
     segments = useSegments();
-  const navigationRef = useNavigationContainerRef();
   const latest = useRef({ pathname, inDrawer: segments[0] === "(drawer)" });
   latest.current = { pathname, inDrawer: segments[0] === "(drawer)" };
   const restoring = useRef(false),
     visited = useRef(false);
-  const onNativeBack = useCallback(() => {
-    // Read the navigator at the time of the press, not a previous render's path.
-    const currentRoute = navigationRef.current?.getCurrentRoute();
-    const root = navigationRef.current?.getRootState();
-    const rootRoute = root?.routes[root.index ?? 0];
-    const drawer = rootRoute?.name === "(drawer)" ? rootRoute.state : undefined;
-    return handleNativeBack({
-      dismissUi: () => uiBackStack.dismissTop(),
-      atDashboard: () =>
-        currentRoute
-          ? currentRoute.name === "dashboard"
-          : dashboard(latest.current.pathname),
-      inDrawer: () =>
-        rootRoute ? rootRoute.name === "(drawer)" : latest.current.inDrawer,
-      // Root history can include Login. Back may only consume drawer history.
-      canGoBack: () => hasDrawerBackHistory(drawer?.history),
-      goBack: () =>
-        navigationRef.current?.dispatch({
-          ...CommonActions.goBack(),
-          target: drawer?.key,
-        }),
-      goToDashboard: () => {
-        if (drawer?.key)
-          navigationRef.current?.dispatch({
-            ...DrawerActions.jumpTo("dashboard"),
-            target: drawer.key,
-          });
-        else router.replace("/(drawer)/dashboard");
-      },
-    });
-  }, [navigationRef, router]);
   const goBack = useCallback(
     (fallback: Href = "/(drawer)/dashboard") => {
-      if (Platform.OS !== "web" && onNativeBack()) return;
       if (uiBackStack.dismissTop() || dashboard(latest.current.pathname))
         return;
       if (Platform.OS === "web" && window.history.state?.[key])
@@ -74,7 +34,7 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
       else if (router.canGoBack()) router.back();
       else router.replace(fallback);
     },
-    [router, onNativeBack],
+    [router],
   );
 
   useEffect(() => {
@@ -131,18 +91,7 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (Platform.OS !== "web") {
-      // Register after navigator listeners so temporary UI gets first refusal.
-      let listener: ReturnType<typeof BackHandler.addEventListener> | undefined;
-      const timer = setTimeout(() => {
-        listener = BackHandler.addEventListener(
-          "hardwareBackPress",
-          onNativeBack,
-        );
-      }, 0);
-      return () => {
-        clearTimeout(timer);
-        listener?.remove();
-      };
+      return;
     }
     let frame: number;
     const arm = () => {
@@ -187,16 +136,18 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
     };
     frame = requestAnimationFrame(arm);
     return () => cancelAnimationFrame(frame);
-  }, [pathname, router, onNativeBack]);
+  }, [pathname, router]);
   return <BackContext.Provider value={goBack}>{children}</BackContext.Provider>;
 }
 
-export function useAppBack(fallback?: Href) {
+export function useAppBack(fallback?: Href, navigation?: BackNavigation) {
   const back = useContext(BackContext),
     router = useRouter();
+  const drawerBack = useDrawerBack(navigation);
   return useCallback(() => {
+    if (drawerBack()) return;
     if (back) back(fallback);
     else if (router.canGoBack()) router.back();
     else router.replace(fallback || "/(drawer)/dashboard");
-  }, [back, fallback, router]);
+  }, [back, fallback, router, drawerBack]);
 }

@@ -17,7 +17,7 @@ const adb = path.join(
   "platform-tools",
   process.platform === "win32" ? "adb.exe" : "adb",
 );
-const serial = "emulator-5582";
+const serial = "emulator-5584";
 const env = {
   ...process.env,
   ANDROID_USER_HOME: path.resolve(".expo/android-user"),
@@ -33,10 +33,14 @@ const call = (args, binary = false) =>
   });
 assert.equal(
   call(["shell", "getprop", "ro.boot.qemu.avd_name"]).trim(),
-  "FamilyBudgetBackFix",
+  "FamilyBudgetBackFix35",
   "Never operate a user's phone or another AVD",
 );
 assert.equal(call(["shell", "getprop", "sys.boot_completed"]).trim(), "1");
+call(["shell", "input", "keyevent", "224"]);
+call(["shell", "wm", "dismiss-keyguard"]);
+call(["shell", "svc", "power", "stayon", "true"]);
+call(["shell", "settings", "put", "system", "screen_off_timeout", "1800000"]);
 const output = ".expo/native-back-verification";
 mkdirSync(output, { recursive: true });
 const decode = (value) =>
@@ -127,39 +131,28 @@ for (const setting of [
 ])
   call(["shell", "settings", "put", "global", setting, "0"]);
 call(["logcat", "-c"]);
-call(["shell", "am", "force-stop", "host.exp.exponent"]);
-// Expo CLI's AndroidDeviceManager also opens Expo Go before opening an exp: URL.
-call([
-  "shell",
-  "monkey",
-  "-p",
-  "host.exp.exponent",
-  "-c",
-  "android.intent.category.LAUNCHER",
-  "1",
-]);
-call([
-  "shell",
-  "am",
-  "start",
-  "-W",
-  "-a",
-  "android.intent.action.VIEW",
-  "-d",
-  "exp://127.0.0.1:8098/--/login",
-  "-n",
-  "host.exp.exponent/.experience.ExperienceActivity",
-]);
-const initial = await wait("Enter test Dashboard");
-if (
-  initial.nodes.some((node) =>
-    node.text?.includes("This is the developer menu"),
-  )
+// Open with Expo CLI first: expo start tests/native-back-app --go --android
+// Cold launch is verified on the signed APK, not on Expo Go's launcher.
+let initial = snapshot();
+for (
+  let attempt = 0;
+  attempt < 15 &&
+  !has(initial, "Enter test Dashboard") &&
+  !has(initial, "Native test Dashboard");
+  attempt++
 ) {
-  await tap("Continue");
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  initial = snapshot();
 }
-await new Promise((resolve) => setTimeout(resolve, 2000));
-await tap("Enter test Dashboard");
+if (initial.nodes.some((node) => node.text?.includes("SDK version:"))) {
+  // Close Expo Go's own native developer menu, not the app's navigation.
+  call(["shell", "input", "keyevent", "4"]);
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  initial = snapshot();
+}
+if (has(initial, "Enter test Dashboard")) {
+  await tap("Enter test Dashboard");
+}
 await dashboard();
 for (let press = 0; press < 5; press++) {
   await back();
@@ -239,6 +232,15 @@ await back();
 await dashboard();
 await back();
 await dashboard();
+await tap("Sign out");
+await wait("Sign out confirmation");
+await tap("Confirm test sign out");
+await wait("Navigation fixture login");
+await tap("Enter settings directly");
+await wait("Native settings page");
+await tap("Back");
+appBackPresses++;
+await dashboard();
 const pid = call(["shell", "pidof", "host.exp.exponent"]).trim();
 const errors = call([
   "logcat",
@@ -256,7 +258,7 @@ assert.ok(
   "Native fixture emitted an application error",
 );
 const report = {
-  device: "isolated Android API 36.1 AVD",
+  device: `isolated Android API ${call(["shell", "getprop", "ro.build.version.sdk"]).trim()} AVD`,
   productionBackHandlers: true,
   syntheticNavigationFixture: true,
   hardwareBackPresses,

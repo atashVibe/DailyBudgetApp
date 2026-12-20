@@ -24,6 +24,7 @@ import {
 import { auth, db } from "../../services/auth";
 import AppBackButton from "../../components/AppBackButton";
 import { useBackDismiss } from "../../hooks/useBackDismiss";
+import NativeDrawerBackGuard from "../../components/NativeDrawerBackGuard";
 
 function DrawerBackLayer({
   navigation,
@@ -125,10 +126,15 @@ function DrawerNavigation() {
   return (
     <Drawer
       backBehavior="history"
-      screenOptions={{
+      screenLayout={({ children, navigation }) => (
+        <NativeDrawerBackGuard navigation={navigation}>
+          {children}
+        </NativeDrawerBackGuard>
+      )}
+      screenOptions={({ navigation }) => ({
         headerLeft: () => (
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <AppBackButton />
+            <AppBackButton navigation={navigation} />
             <DrawerToggleButton tintColor={tokens.text} />
           </View>
         ),
@@ -148,7 +154,7 @@ function DrawerNavigation() {
         drawerLabelStyle: { fontFamily: tokens.font, fontSize: 15 },
         overlayColor: "rgba(17,24,39,0.5)",
         drawerType: "front",
-      }}
+      })}
       drawerContent={(props) => {
         return (
           <DrawerContentScrollView
