@@ -184,12 +184,12 @@ Details: `docs/DASHBOARD_LAYOUT_SESSION_FIXES.md`.
 - [x] Publish the frontend including compact system-picker paperclip (PR #7).
 - [ ] Owner production/device verification of all three reported fixes.
 
-**Reopened regression — December 20, 2026: unresolved.** The owner reports that Back still asks to sign out after returning to the default, fully collapsed Dashboard. The completed Back item above records earlier implementation; it does not close this regression.
+**Reopened regression — December 20, 2026: device acceptance pending.** The owner reports that Back still asks to sign out after returning to the default, fully collapsed Dashboard. The completed Back item above records earlier implementation; it does not close this regression.
 
 PR #7 and the linked navigation notes preserve the earlier implementation history. PR #39 added UI dismissal and Dashboard-floor navigation; CI `47449510541` passed and Pages `47450748138` published that frontend. These results do not verify the reported behavior on the affected real device.
 
 - [ ] Reproduce and investigate on the affected device, recording the installed build/browser version and navigation path; do not assume an outdated build is the cause.
-- [ ] Correct the reported behavior: Back closes an open dropdown, menu, popup or other temporary UI first; otherwise it visits previous screens until the default Dashboard. At the fully collapsed Dashboard it does nothing.
+- [x] Implement the correction in PR #41: Back closes temporary UI first, follows drawer history and stays at the collapsed Dashboard. Focused native listeners and the header control use drawer-local state, so direct entry cannot return to authentication history. Source `e147da6` passed an isolated Android API 35 test with the production handlers (20 system Back presses and 3 header Back presses, including direct entry). This is automated evidence, not verification on the affected phone.
 - [ ] Verify on a real device using both the app Back control and Android system Back, plus browser Back where applicable. Cover returning from other screens, open controls and repeated presses at the collapsed Dashboard. Back must never show sign-out confirmation; only an explicit Sign Out action may do so.
 - [ ] Keep this regression open until the actual problem is corrected and the device/build, reproduction path and successful real-device verification are recorded. Preserve prior PRs, deployments and automated evidence.
 
