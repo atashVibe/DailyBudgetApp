@@ -132,8 +132,8 @@ call(["shell", "am", "force-stop", "host.exp.exponent"]);
 call([
   "shell",
   "monkey",
-  "-n",
-  "host.exp.exponent/.experience.ExperienceActivity",
+  "-p",
+  "host.exp.exponent",
   "-c",
   "android.intent.category.LAUNCHER",
   "1",
@@ -147,8 +147,8 @@ call([
   "android.intent.action.VIEW",
   "-d",
   "exp://127.0.0.1:8098/--/login",
-  "-p",
-  "host.exp.exponent",
+  "-n",
+  "host.exp.exponent/.experience.ExperienceActivity",
 ]);
 const initial = await wait("Enter test Dashboard");
 if (
