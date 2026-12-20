@@ -1,6 +1,87 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { UiBackStack } from "../components/uiBackStack.ts";
+import {
+  handleNativeBack,
+  hasDrawerBackHistory,
+} from "../components/nativeBack.ts";
+
+test("only drawer route history or an open drawer may count as native Back history", () => {
+  assert.equal(hasDrawerBackHistory(undefined), false);
+  assert.equal(
+    hasDrawerBackHistory([{ type: "route", key: "settings" }]),
+    false,
+  );
+  assert.equal(
+    hasDrawerBackHistory([
+      { type: "route", key: "dashboard" },
+      { type: "route", key: "settings" },
+    ]),
+    true,
+  );
+  assert.equal(
+    hasDrawerBackHistory([
+      { type: "route", key: "dashboard" },
+      { type: "drawer", status: "open" },
+    ]),
+    true,
+  );
+});
+
+test("Android Back stays at Dashboard even when authentication history exists", () => {
+  const actions = [];
+  const handled = handleNativeBack({
+    dismissUi: () => false,
+    atDashboard: () => true,
+    inDrawer: () => true,
+    canGoBack: () => true,
+    goBack: () => actions.push("auth history"),
+    goToDashboard: () => actions.push("dashboard"),
+  });
+  assert.equal(handled, true);
+  assert.deepEqual(actions, []);
+});
+
+test("Android Back owns drawer navigation and cannot fall through to an exit listener", () => {
+  const actions = [];
+  const options = {
+    dismissUi: () => false,
+    atDashboard: () => false,
+    inDrawer: () => true,
+    canGoBack: () => true,
+    goBack: () => actions.push("previous"),
+    goToDashboard: () => actions.push("dashboard"),
+  };
+  assert.equal(handleNativeBack(options), true);
+  assert.equal(handleNativeBack({ ...options, canGoBack: () => false }), true);
+  assert.deepEqual(actions, ["previous", "dashboard"]);
+});
+
+test("Android Back closes temporary UI before navigating and leaves public screens to the system", () => {
+  let navigated = false;
+  const options = {
+    dismissUi: () => true,
+    atDashboard: () => false,
+    inDrawer: () => true,
+    canGoBack: () => true,
+    goBack: () => {
+      navigated = true;
+    },
+    goToDashboard: () => {
+      navigated = true;
+    },
+  };
+  assert.equal(handleNativeBack(options), true);
+  assert.equal(navigated, false);
+  assert.equal(
+    handleNativeBack({
+      ...options,
+      dismissUi: () => false,
+      inDrawer: () => false,
+    }),
+    false,
+  );
+});
 
 test("Back closes the top popup before drawers and expanded sections", () => {
   const stack = new UiBackStack(),

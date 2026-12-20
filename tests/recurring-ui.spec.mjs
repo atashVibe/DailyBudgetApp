@@ -237,6 +237,26 @@ test("Back closes temporary UI, follows visited screens and stays signed in on D
   await expect(
     page.getByText("Sign out of Family Budget?", { exact: true }),
   ).toHaveCount(0);
+  // Repeated Back at the floor must never traverse the saved sign-in history.
+  for (let press = 0; press < 5; press++) {
+    await page.goBack();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect
+      .poll(() => page.evaluate(() => history.state?.familyBudgetUiBack?.kind))
+      .toBe("guard");
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(
+      page.getByText("Sign out of Family Budget?", { exact: true }),
+    ).toHaveCount(0);
+  }
+  await page.reload();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(
+    page.getByRole("dialog", { name: "Sign out confirmation", exact: true }),
+  ).toHaveCount(0);
   expect(
     (
       await db
