@@ -6,9 +6,10 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { BackHandler, Platform } from "react-native";
+import { Platform } from "react-native";
 import { usePathname, useRouter, useSegments, type Href } from "expo-router";
 import { uiBackStack } from "./uiBackStack";
+import { useDrawerBack, type BackNavigation } from "../hooks/useDrawerBack";
 
 const key = "familyBudgetUiBack";
 type Marker = { kind: "before" | "guard"; path: string; hasPrevious: boolean };
@@ -90,23 +91,7 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (Platform.OS !== "web") {
-      // Register after navigator listeners so temporary UI gets first refusal.
-      let listener: ReturnType<typeof BackHandler.addEventListener> | undefined;
-      const timer = setTimeout(() => {
-        listener = BackHandler.addEventListener("hardwareBackPress", () => {
-          if (uiBackStack.dismissTop() || dashboard(latest.current.pathname))
-            return true;
-          if (!router.canGoBack() && latest.current.inDrawer) {
-            router.replace("/(drawer)/dashboard");
-            return true;
-          }
-          return false;
-        });
-      }, 0);
-      return () => {
-        clearTimeout(timer);
-        listener?.remove();
-      };
+      return;
     }
     let frame: number;
     const arm = () => {
@@ -155,12 +140,14 @@ export function BackNavigationProvider({ children }: { children: ReactNode }) {
   return <BackContext.Provider value={goBack}>{children}</BackContext.Provider>;
 }
 
-export function useAppBack(fallback?: Href) {
+export function useAppBack(fallback?: Href, navigation?: BackNavigation) {
   const back = useContext(BackContext),
     router = useRouter();
+  const drawerBack = useDrawerBack(navigation);
   return useCallback(() => {
+    if (drawerBack()) return;
     if (back) back(fallback);
     else if (router.canGoBack()) router.back();
     else router.replace(fallback || "/(drawer)/dashboard");
-  }, [back, fallback, router]);
+  }, [back, fallback, router, drawerBack]);
 }

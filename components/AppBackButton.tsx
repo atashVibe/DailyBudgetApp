@@ -1,10 +1,15 @@
 import { Pressable } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useAppBack } from "./BackNavigation";
+import type { BackNavigation } from "../hooks/useDrawerBack";
 import { uiTokens } from "../app/components/common/dashboardStyles";
 
-export default function AppBackButton() {
-  const back = useAppBack();
+export default function AppBackButton({
+  navigation,
+}: {
+  navigation?: BackNavigation;
+}) {
+  const back = useAppBack(undefined, navigation);
   return (
     <Pressable
       accessibilityRole="button"

@@ -64,3 +64,13 @@ Automated coverage includes Back priority and busy dialogs, browser Back/Forward
 No requested feature was skipped. Signed-in Android physical Back and iOS device interaction still need a real-device acceptance check; browser results and platform exports do not establish those device results. Existing in-guide and setup-wizard step controls keep their step behavior. No production test account or financial record is created for verification.
 
 This behavior supersedes the historical Dashboard Back/sign-out confirmation described in `RECEIPT_NAVIGATION_FIXES.md`.
+
+## Android Back correction — December 20, 2026
+
+PR #41 replaces the native root listener with a listener owned by each focused drawer screen. Both hardware Back and the header arrow read the drawer's current history. They consume Back at Dashboard, dismiss temporary UI first and jump to Dashboard when a directly entered screen has no drawer history. Parent authentication history cannot be mistaken for previous app screens. Existing explicit sign-out confirmation remains unchanged.
+
+The correction touches `app/(drawer)/_layout.tsx`, `components/AppBackButton.tsx`, `components/BackNavigation.tsx`, new `components/NativeDrawerBackGuard.tsx` and `components/nativeBack.ts`, `hooks/useBackDismiss.ts`, `hooks/useDashboardBack.ts` and new `hooks/useDrawerBack.ts`. Tests add a synthetic Expo navigation fixture in `tests/native-back-fixture.tsx`/`tests/native-back-app`, an Android UI runner in `tests/run-native-back.mjs`, native policy cases in `tests/ui-back-stack.test.mjs` and repeated browser Back coverage in `tests/recurring-ui.spec.mjs`.
+
+Source `e147da6` passed TypeScript, lint, seven Back policy/priority tests and all-platform export. An isolated Android API 35 emulator exercised the actual production Back components/hooks through 20 system Back presses and three header Back presses. It covered repeated Back with login history, expanded Dashboard controls, dropdowns, native popups, drawer dismissal, visited-screen history, cancellation of explicitly opened sign-out and direct entry to Settings using both Back controls. All passed, with no application error logs. The fixture uses synthetic screens and login state, with no production account or financial records.
+
+Calculations, authentication actions, data services, Firebase configuration/rules and dependency manifests are unchanged. The existing roadmap regression remains open for acceptance on the affected physical phone; the emulator result does not establish that device result.
