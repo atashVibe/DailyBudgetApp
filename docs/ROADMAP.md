@@ -16,6 +16,14 @@ settings preserved. Expo access is verified; see [Android beta handoff](ANDROID_
 Older unchecked items below may be
 superseded by later publication evidence; do not repeat cloud setup blindly.
 
+## Future planning update — December 20, 2026
+
+This is a documentation-only planning entry. All features added below are **proposed future work**, not implemented or tested. Expand the existing Phase 5 product and reporting candidates; keep the current Android-first private beta, public-release gates and Apple deferral unchanged. None of these proposals becomes an immediate beta requirement.
+
+Family Budget should require as little effort as possible: simple defaults, few taps and no unnecessary charts, settings or questions. The existing app guide remains separate and unchanged. No application code, Firebase configuration, database structure, accounting rule or allowance calculation is changed by this roadmap update.
+
+The owner also reports that Back still opens sign-out confirmation at the fully collapsed Dashboard. The issue is reopened in the existing [navigation follow-up](#receipt-settings-and-navigation-follow-up); earlier implementation and test evidence remain historical records, not proof of a corrected real-device result.
+
 ## Family Budget identity and welcome — November 30, 2026
 
 - [x] Prepare the provided wallet artwork for native, web, splash and home-screen icons, with one replaceable source.
@@ -175,6 +183,15 @@ Details: `docs/DASHBOARD_LAYOUT_SESSION_FIXES.md`.
 - [x] Deploy updated receipt Functions/rules through the owner's Cloud Shell (`55c40ae`).
 - [x] Publish the frontend including compact system-picker paperclip (PR #7).
 - [ ] Owner production/device verification of all three reported fixes.
+
+**Reopened regression — December 20, 2026: unresolved.** The owner reports that Back still asks to sign out after returning to the default, fully collapsed Dashboard. The completed Back item above records earlier implementation; it does not close this regression.
+
+PR #7 and the linked navigation notes preserve the earlier implementation history. PR #39 added UI dismissal and Dashboard-floor navigation; CI `47449510541` passed and Pages `47450748138` published that frontend. These results do not verify the reported behavior on the affected real device.
+
+- [ ] Reproduce and investigate on the affected device, recording the installed build/browser version and navigation path; do not assume an outdated build is the cause.
+- [ ] Correct the reported behavior: Back closes an open dropdown, menu, popup or other temporary UI first; otherwise it visits previous screens until the default Dashboard. At the fully collapsed Dashboard it does nothing.
+- [ ] Verify on a real device using both the app Back control and Android system Back, plus browser Back where applicable. Cover returning from other screens, open controls and repeated presses at the collapsed Dashboard. Back must never show sign-out confirmation; only an explicit Sign Out action may do so.
+- [ ] Keep this regression open until the actual problem is corrected and the device/build, reproduction path and successful real-device verification are recorded. Preserve prior PRs, deployments and automated evidence.
 
 Details: `docs/RECEIPT_NAVIGATION_FIXES.md`.
 
@@ -569,21 +586,76 @@ Measure:
 - [ ] Which screens cause abandonment
 - [ ] Which features testers repeatedly request
 
+### Proposed — New-family Budget Setup Assistant
+
+- [ ] When creating a new family, ask only: **“Would you like help setting up your family's daily budget?”** Offer **“Yes, help me set up my budget.”** and **“No, use default settings.”**
+- [ ] No uses the existing defaults immediately, with no further questions.
+- [ ] Yes opens one simple, attractive screen for monthly take-home income, mortgage/rent, car payments, insurance payments and other regular fixed monthly expenses. Optional expenses can be skipped; avoid a lengthy questionnaire.
+- [ ] Show **monthly income − regular monthly expenses = available monthly amount**, then a clearly suggested daily allowance using the applicable budgeting period and existing allowance rules.
+- [ ] Let the administrator approve the suggestion before it becomes the family's daily budget. Reuse existing functionality and validation; preserve existing accounting calculations.
+- [ ] Do not create transactions or duplicate recurring expenses from the setup answers. The existing app guide stays separate and unchanged.
+
+### Proposed — Simple cash-flow display: Money Left
+
+- [ ] Show one clear **Money Left** amount directly below the existing Allowance Left bar, keeping it separate from Allowance Left.
+- [ ] Use **recorded income from all family Budget Areas − recorded expenses from all family Budget Areas**, following the existing income, refund and expense accounting rules.
+- [ ] Use the current Dashboard reporting period, defaulting to the current month. Include recorded transactions across all family areas; do not treat a planned income setting as a recorded transaction.
+- [ ] Describe it as recorded income remaining after recorded expenses, never as the actual bank balance. Add no cash-flow charts or extra financial indicators.
+
+### Proposed — How Did We Do? monthly budget history
+
+- [ ] Add a simple **How Did We Do?** menu item and page. Group months by year, with only the month, status and amount remaining or overspent; allow previous years to be viewed.
+- [ ] Final completed-month results use **green + amount** for allowance remaining, **red − amount** for overspending and **yellow $0** for exactly zero. Keep those colors consistent.
+- [ ] Mark the current month **In Progress** until it ends. Do not show future-month results; show historical months only where available budgeting history and the family's Budget Tracking Start Date support them.
+- [ ] Use the existing daily allowance and accounting logic. Do not use Money Left, income-minus-expenses or a competing budget calculation for this page.
+- [ ] Preserve historical accuracy when the administrator changes the daily allowance. Before proposing implementation, inspect the available historical allowance data and saved results; do not assume old monthly results can be reconstructed from the current daily budget.
+- [ ] If history is insufficient, document the limitation and propose the simplest reliable solution for approval before any data-structure change. Do not invent or silently backfill results.
+- [ ] Keep the page extremely simple: no medals, rankings, charts, progress bars or complicated statistics.
+
+Illustrative results only, not actual family data: January green +$10; February red −$20; March yellow $0; April green +$45; May red −$12; June green +$30.
+
+**Excluded from future development:** Investment Tracking, Stock Market, Options Trading, Bank Account Connections, Credit Card Connections, and Bank and Credit Card Integration. These are not planned Family Budget features. Preserve historical decisions and unrelated references, including guidance against sharing banking passwords.
+
+### Open product decisions before future implementation
+
+- [ ] Confirm the setup recommendation's applicable period for a partial first month and the presentation of zero/negative available income, while retaining existing allowance validation and rounding rules.
+- [ ] Confirm the Money Left display when no income has been recorded; distinguish missing information from recorded zero without implying a bank balance.
+- [ ] Inspect whether historical allowance data and vendor/payee information can support the proposed outputs. Record limitations before proposing a data change; no schema or Firebase architecture change is approved here.
+- [ ] Confirm how income/refunds and their signs should appear in the requested CSV Amount column using existing accounting rules.
+- [ ] Decide which reports belong in the free version and which could be paid, without changing existing data access or administrator permissions.
+
 ## Version 2 Candidate — Reports and Graphs
 
-Do not delay the first safe beta for this work. Use beta feedback to decide which reports are genuinely useful.
+**Expanded December 20, 2026 — proposed future work only.** Do not delay the first safe beta for these four distinct reports. Reuse the existing category/area totals, date/filter and CSV/PDF candidates here rather than creating duplicate reporting plans. Existing accounting and family access rules remain unchanged.
 
-- [ ] Define the reporting model and useful date ranges
-- [ ] Add spending totals by category
-- [ ] Add spending totals by budget area
-- [ ] Add daily, weekly, monthly, and yearly trends
-- [ ] Add budget-versus-actual comparisons
-- [ ] Add period-over-period comparisons
-- [ ] Add clear charts for category shares and spending trends
-- [ ] Make every graph understandable without relying only on color
-- [ ] Support useful filters such as family member, category, budget area, and date range
-- [ ] Decide which reports belong in the free version and which could be paid
-- [ ] Consider CSV/PDF export after the on-screen reports are validated
+### Report 1 — Category Spending Report (proposed)
+
+- [ ] Offer **This month** by default, **Last month**, **Last 3 months**, **Last 12 months**, **Custom date range** and **All available history**.
+- [ ] Offer **Entire family** by default or an individual family member.
+- [ ] Show each category on one line with its name, amount spent, percentage of total expenses and a horizontal spending bar. Sort highest spending first.
+- [ ] Use the app's default category color for the highest-spending category, then progressively lighter shades of that same color. Keep names, amounts and percentages readable so color is not the only indicator.
+- [ ] All active members may see family and individual-member spending within their family; there are no private spending records within a family. Preserve restrictions between different families and existing administrator permissions.
+
+### Report 2 — Business Tax Summary (proposed)
+
+- [ ] Select one **Budget Area** and **tax year**. Include only that area's transactions for that year; exclude unrelated family and personal areas.
+- [ ] Show total recorded income, one separate line for each expense category and its total, and total expenses across all categories, using existing accounting rules.
+- [ ] Provide a professional, print-ready PDF that is simple for a CPA to review.
+- [ ] Label it a financial summary for CPA review, not a tax return. Do not determine deductibility, calculate taxes owed or build a tax-preparation/accounting system.
+
+### Report 3 — IRS Audit / Receipt Package (proposed)
+
+- [ ] Select **year** and **Budget Area**. Produce a transaction report with dates, amounts, vendor/payee, descriptions, expense categories and links/references to associated receipts.
+- [ ] Offer a downloadable package containing that report and original receipt files organized by transaction, with clear matches between transactions and receipts.
+- [ ] Preserve the original PDF, JPG and PNG files where available. Never modify or replace originals while reporting; clearly identify transactions without attached receipts.
+- [ ] Reuse existing Firebase receipt storage, receipt functionality and permissions. Do not introduce another storage provider or claim that the package guarantees IRS compliance.
+
+### Report 4 — CSV Export (proposed)
+
+- [ ] Export the selected time period with these columns: **Budget Area, Category, Date, Amount, Comment**.
+- [ ] Reuse existing reporting date boundaries, recorded values and family access restrictions; preserve names and comments, including right-to-left text. Exporting must not change transactions or calculations.
+
+The earlier candidates for daily/weekly/monthly/yearly trends, budget-versus-actual comparisons, period-over-period comparisons and broader charts remain recorded as deferred, unapproved ideas. They are not extra reports added to these four proposals or part of the immediate beta.
 
 ## Monetization
 
