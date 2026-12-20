@@ -90,6 +90,9 @@ async function tap(label) {
     .slice(1)
     .map(Number);
   assert.ok(bounds[2] > bounds[0] && bounds[3] > bounds[1]);
+  console.log(
+    `Native press: ${label} at ${Math.round((bounds[0] + bounds[2]) / 2)},${Math.round((bounds[1] + bounds[3]) / 2)}`,
+  );
   // Let the native screen finish its transition before injecting a touch.
   await new Promise((resolve) => setTimeout(resolve, 500));
   call([
@@ -129,8 +132,8 @@ call(["shell", "am", "force-stop", "host.exp.exponent"]);
 call([
   "shell",
   "monkey",
-  "-p",
-  "host.exp.exponent",
+  "-n",
+  "host.exp.exponent/.experience.ExperienceActivity",
   "-c",
   "android.intent.category.LAUNCHER",
   "1",
@@ -155,6 +158,7 @@ if (
 ) {
   await tap("Continue");
 }
+await new Promise((resolve) => setTimeout(resolve, 2000));
 await tap("Enter test Dashboard");
 await dashboard();
 for (let press = 0; press < 5; press++) {
