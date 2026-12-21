@@ -20,7 +20,7 @@ superseded by later publication evidence; do not repeat cloud setup blindly.
 
 After installing Android beta 9, the owner confirmed: “I installed the update and Back works now.” The reported Android Back regression is resolved on the updated phone; broader device acceptance items remain separate.
 
-The owner then prioritized the four reports before Google Play preparation. Work through the existing report list in order, starting with Category Spending. Its proposed layout, refund presentation and date boundaries are awaiting approval in [the reports plan](REPORTS_PLAN.md). The unsubmitted Play candidate was canceled. Other future-feature proposals remain deferred; no database or accounting change is inferred.
+The owner then prioritized the four reports before Google Play preparation and approved the Category Spending layout, refund presentation and date defaults in [the reports plan](REPORTS_PLAN.md). Category Spending is implemented first; the implementation PR records validation and release evidence. The unsubmitted Play candidate was canceled. Other future-feature proposals remain deferred; no database or accounting change is inferred.
 
 ## Future planning update — December 20, 2026
 
@@ -634,15 +634,15 @@ Illustrative results only, not actual family data: January green +$10; February 
 
 **Expanded December 20, 2026 — proposed future work only.** Do not delay the first safe beta for these four distinct reports. Reuse the existing category/area totals, date/filter and CSV/PDF candidates here rather than creating duplicate reporting plans. Existing accounting and family access rules remain unchanged.
 
-**Later owner instruction:** prioritize these reports before Play preparation. Category Spending is the first implementation step; its interface and unresolved reporting choices are under review in [REPORTS_PLAN.md](REPORTS_PLAN.md). The original planning-only entry above remains historical; no report is yet marked implemented or tested.
+**Later owner instruction:** prioritize these reports before Play preparation. The owner approved Category Spending's layout and defaults; its implementation and validation are recorded in [REPORTS_PLAN.md](REPORTS_PLAN.md). The original planning-only entry above remains historical. Reports 2–4 are separate next steps.
 
-### Report 1 — Category Spending Report (proposed)
+### Report 1 — Category Spending Report (implemented; release evidence in PR)
 
-- [ ] Offer **This month** by default, **Last month**, **Last 3 months**, **Last 12 months**, **Custom date range** and **All available history**.
-- [ ] Offer **Entire family** by default or an individual family member.
-- [ ] Show each category on one line with its name, amount spent, percentage of total expenses and a horizontal spending bar. Sort highest spending first.
-- [ ] Use the app's default category color for the highest-spending category, then progressively lighter shades of that same color. Keep names, amounts and percentages readable so color is not the only indicator.
-- [ ] All active members may see family and individual-member spending within their family; there are no private spending records within a family. Preserve restrictions between different families and existing administrator permissions.
+- [x] Offer **This month** by default, **Last month**, **Last 3 months**, **Last 12 months**, **Custom date range** and **All available history**. Rolling ranges include the current month through today plus the previous 2/11 calendar months.
+- [x] Offer **Entire family** by default or an individual current family member; retain past/unattributed records in the family total.
+- [x] Show each category with its name, amount spent, percentage and horizontal bar, sorted highest first. Approved percentages use expenses before refunds; refunds and the existing net expense total appear separately.
+- [x] Use the app's default teal for the highest-spending category, then progressively lighter teal shades. Keep names, amounts and percentages readable independently of color; preserve long/RTL names.
+- [x] All active members may see family and individual-member spending within their family under existing read permissions. Clear results on family/access changes and preserve restrictions between families and existing administrator permissions.
 
 ### Report 2 — Business Tax Summary (proposed)
 

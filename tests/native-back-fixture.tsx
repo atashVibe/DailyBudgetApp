@@ -19,6 +19,12 @@ import { useBackDismiss } from "../hooks/useBackDismiss";
 import Text from "../app/components/common/AppText";
 import PrimaryButton from "../app/components/common/PrimaryButton";
 import SettingsSheet from "../app/components/common/SettingsSheet";
+import AppScreen from "../app/components/common/AppScreen";
+import CategorySpendingReport from "../components/CategorySpendingReport";
+import {
+  spendingFixtureData,
+  spendingFixtureNow,
+} from "./category-spending-fixture-data";
 
 function Root() {
   return (
@@ -82,6 +88,7 @@ function DrawerLayout() {
       <Drawer.Screen name="dashboard" options={{ title: "Dashboard" }} />
       <Drawer.Screen name="settings" options={{ title: "Family settings" }} />
       <Drawer.Screen name="help" options={{ title: "Help" }} />
+      <Drawer.Screen name="reports" options={{ title: "Reports" }} />
     </Drawer>
   );
 }
@@ -109,6 +116,10 @@ function Dashboard() {
         onPress={() => router.push("/(drawer)/settings")}
       />
       <PrimaryButton title="Sign out" onPress={() => setSignOut(true)} />
+      <PrimaryButton
+        title="Visit reports"
+        onPress={() => router.push("/(drawer)/reports")}
+      />
       <SettingsSheet
         visible={popup}
         title="Native popup"
@@ -152,6 +163,16 @@ function Settings() {
 function Help() {
   return <Text>Native help page</Text>;
 }
+function Reports() {
+  return (
+    <AppScreen style={{ padding: 12 }}>
+      <CategorySpendingReport
+        data={spendingFixtureData}
+        now={spendingFixtureNow}
+      />
+    </AppScreen>
+  );
+}
 const modules = {
   "./_layout.tsx": {
     default: Root,
@@ -162,6 +183,7 @@ const modules = {
   "./(drawer)/dashboard.tsx": { default: Dashboard },
   "./(drawer)/settings.tsx": { default: Settings },
   "./(drawer)/help.tsx": { default: Help },
+  "./(drawer)/reports.tsx": { default: Reports },
 };
 const context = Object.assign(
   (id: string) => modules[id as keyof typeof modules],

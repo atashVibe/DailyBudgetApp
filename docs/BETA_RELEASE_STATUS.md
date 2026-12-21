@@ -4,7 +4,7 @@
 
 **December 20, 2026:** [Android beta 9](https://github.com/atashVibe/DailyBudgetApp/releases/tag/android-beta-back-v9) is the current direct-install release. PR #41 corrected native Back handling. CI `50695454470` and Pages `50696575114` passed; the signed APK preserves the existing package/certificate, passes 16 KB alignment checks, installs/launches/reopens on an isolated Android API 35 emulator, and its full public download was verified anonymously by SHA-256. The owner installed this update and confirmed that Back works. This closes that reported Android regression; other acceptance rows remain open.
 
-The owner has now prioritized reports before Play preparation, starting with Category Spending. See [the reports plan](REPORTS_PLAN.md). The unsubmitted production candidate (version code 10) was canceled; no Play release was created. Purchasing and other deferred features remain unchanged.
+The owner has now prioritized reports before Play preparation and approved Category Spending's layout/defaults. That shared report is implemented first; see [the reports plan](REPORTS_PLAN.md) and its implementation PR for validation and the matching report APK. The unsubmitted production candidate (version code 10) was canceled; no Play release was created. Purchasing and other deferred features remain unchanged.
 
 ### Previous Google account-selection checkpoint — December 4, 2026
 
