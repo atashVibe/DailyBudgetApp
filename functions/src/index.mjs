@@ -20,6 +20,7 @@ import { createStoreNotifications } from "./store-notifications.mjs";
 import { createFamilyMembershipService } from "./family-membership.mjs";
 import { GoogleAuth } from "google-auth-library";
 import { createRecurringExpenseService } from "./recurring-expenses.mjs";
+import { createBusinessReportService } from "./business-tax-summary.mjs";
 
 initializeApp();
 const region = process.env.RECEIPT_REGION || "us-west1";
@@ -80,6 +81,7 @@ export const receiptsApi = onRequest(
     subscriptions,
     createFamilyMembershipService({ db: getFirestore(), auth: getAuth() }),
     recurring,
+    createBusinessReportService({ db: getFirestore(), auth: getAuth() }),
   ),
 );
 export const storeNotifications = onRequest(

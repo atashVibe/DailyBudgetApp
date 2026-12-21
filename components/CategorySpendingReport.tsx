@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
-import { AppState, StyleSheet, View } from "react-native";
+import { useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { useReportDate } from "../hooks/useReportDate";
 import Text from "../app/components/common/AppText";
 import AppPicker from "../app/components/common/AppPicker";
 import AppDateField from "../app/components/common/AppDateField";
@@ -33,26 +34,14 @@ export default function CategorySpendingReport({
   onRetry,
   now: fixedNow,
 }: Props) {
-  const [clock, setClock] = useState(() => new Date());
-  const now = fixedNow || clock;
+  const now = useReportDate(fixedNow);
   const [period, setPeriod] = useState<SpendingPeriod>("month");
   const [member, setMember] = useState("");
+  const [area, setArea] = useState("");
   const [custom, setCustom] = useState({
     start: localDate(new Date(now.getFullYear(), now.getMonth(), 1)),
     end: localDate(now),
   });
-  useEffect(() => {
-    if (fixedNow) return;
-    const update = () => setClock(new Date());
-    const timer = setInterval(update, 60000);
-    const listener = AppState.addEventListener("change", (state) => {
-      if (state === "active") update();
-    });
-    return () => {
-      clearInterval(timer);
-      listener.remove();
-    };
-  }, [fixedNow]);
   const members = useMemo(() => {
     const unique = new Map(
       data?.members.filter((m) => m.userId).map((m) => [m.userId, m]),
@@ -60,6 +49,11 @@ export default function CategorySpendingReport({
     return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [data?.members]);
   const memberId = members.some((m) => m.userId === member) ? member : "";
+  const areas = useMemo(
+    () => [...(data?.areas || [])].sort((a, b) => a.name.localeCompare(b.name)),
+    [data?.areas],
+  );
+  const areaId = areas.some((a) => a.id === area) ? area : "";
   const calculated = useMemo(() => {
     if (!data) return null;
     try {
@@ -72,12 +66,12 @@ export default function CategorySpendingReport({
       );
       return {
         label: spendingRangeLabel(range),
-        result: calculateCategorySpending(data, range, memberId),
+        result: calculateCategorySpending(data, range, memberId, areaId),
       };
     } catch (failure) {
       return { error: (failure as Error).message };
     }
-  }, [data, period, now, custom, memberId]);
+  }, [data, period, now, custom, memberId, areaId]);
   const result =
     calculated && "result" in calculated ? calculated.result : null;
   return (
@@ -112,6 +106,21 @@ export default function CategorySpendingReport({
           />
         </View>
       </View>
+      <AppPicker
+        floatingLabel="Budget area"
+        accessibilityLabel="Report budget area"
+        wrapLabel
+        selectedValue={areaId}
+        options={[
+          { value: "", label: "All budget areas" },
+          ...areas.map((a) => ({
+            value: a.id,
+            label: `${a.name}${a.isArchived ? " (Archived)" : ""}`,
+          })),
+        ]}
+        disabled={loading || !data}
+        onValueChange={setArea}
+      />
       {period === "custom" && (
         <View style={s.filters}>
           <View style={s.filter}>
@@ -216,9 +225,7 @@ export default function CategorySpendingReport({
               ))}
             </View>
           ) : (
-            <Text style={s.helper}>
-              No expenses for this period and member.
-            </Text>
+            <Text style={s.helper}>No expenses match these filters.</Text>
           )}
           {result.refunds !== 0 && (
             <View style={s.refunds}>

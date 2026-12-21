@@ -20,7 +20,7 @@ import Text from "../app/components/common/AppText";
 import PrimaryButton from "../app/components/common/PrimaryButton";
 import SettingsSheet from "../app/components/common/SettingsSheet";
 import AppScreen from "../app/components/common/AppScreen";
-import CategorySpendingReport from "../components/CategorySpendingReport";
+import ReportsView from "../components/ReportsView";
 import {
   spendingFixtureData,
   spendingFixtureNow,
@@ -166,9 +166,10 @@ function Help() {
 function Reports() {
   return (
     <AppScreen style={{ padding: 12 }}>
-      <CategorySpendingReport
+      <ReportsView
         data={spendingFixtureData}
         now={spendingFixtureNow}
+        onDownload={async () => {}}
       />
     </AppScreen>
   );

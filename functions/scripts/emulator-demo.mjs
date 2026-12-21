@@ -11,6 +11,7 @@ import { createReceiptService } from "../src/service.mjs";
 import { createReceiptApi } from "../src/api.mjs";
 import { createFamilyMembershipService } from "../src/family-membership.mjs";
 import { createRecurringExpenseService } from "../src/recurring-expenses.mjs";
+import { createBusinessReportService } from "../src/business-tax-summary.mjs";
 
 const projectId = "demo-dailybudget-receipts";
 if (
@@ -101,6 +102,7 @@ app.use(
     createSubscriptionService({ db, receipts, verifier: {} }),
     createFamilyMembershipService({ db, auth }),
     createRecurringExpenseService({ db, auth, receipts }),
+    createBusinessReportService({ db, auth }),
   ),
 );
 const { createServer } = await import("node:http");
