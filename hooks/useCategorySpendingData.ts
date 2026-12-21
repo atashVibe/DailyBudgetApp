@@ -278,6 +278,9 @@ export function useCategorySpendingData() {
         unsubscribeAuth();
         unsubscribeProfile();
         unsubscribeFamily();
+        // Drawer screens can remain mounted while hidden. Do not retain a
+        // family's report for the first render of a later focused session.
+        setState({ status: "loading" });
       };
     }, [attempt]),
   );

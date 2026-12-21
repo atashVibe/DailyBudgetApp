@@ -341,6 +341,9 @@ test("family switch and lost membership clear the previous report and prevent fu
   const a = await seed("access");
   await login(page, a);
   await reports(page);
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
+  // Switch while the report's drawer screen is mounted but no longer focused.
   const other = `${a.uid}-second`,
     batch = db.batch();
   batch.set(db.doc(`families/${other}`), {
@@ -366,6 +369,7 @@ test("family switch and lost membership clear the previous report and prevent fu
   });
   batch.update(db.doc(`users/${a.uid}`), { activeFamilyId: other });
   await batch.commit();
+  await reports(page);
   await expect(page.getByTestId("category-spending-total")).toContainText(
     "$37.00",
   );
