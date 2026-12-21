@@ -1,6 +1,18 @@
 # Family Budget Android beta — December 4, 2026
 
-## Google account-selection update
+## Current handoff — December 20, 2026
+
+The owner has approved the Category Spending report, now implemented under **Reports** with the existing Back fix preserved. The latest verified report APK and its checksum are recorded in the implementation PR and [Android release list](https://github.com/atashVibe/DailyBudgetApp/releases). Build/export/emulator evidence is distinct from acceptance on the owner's phone. The beta-9 link below is the previously phone-accepted Back checkpoint; it predates the new report.
+
+Install [Family Budget Android beta 9](https://github.com/atashVibe/DailyBudgetApp/releases/download/android-beta-back-v9/Family-Budget-beta-v9.apk) over the existing app. This is the current direct-install release; the version-2/version-3 checkpoints below are historical. Keep the existing installation and data.
+
+The owner installed beta 9 and confirmed: “Back works now.” PR #41 fixes Back at the collapsed Dashboard and direct-entry drawer history; sign-out still requires its explicit action. The source is `e147da66e72260cbbe01101756329323bb1744e9`, EAS build `6c1124bc-450a-4e4e-b9ba-6fef9bfe9adf`, version `1.0.0`/code `9`, package `com.atashvibe.dailybudget`. The APK uses the existing signing certificate, targets API 36, and passes 16 KB ZIP/64-bit ELF alignment checks. Native Back checks used the production handlers on an Android API 35 emulator; the signed artifact also installed/launched/reopened successfully. No production account was used for automated checks.
+
+The public APK download was verified without authentication: 120,633,670 bytes, SHA-256 `a880bf859218c0f0fbb6366fb2e968ba231fba3553a57f764d8f45ae0a955f60`. The release asset has a stable [release page](https://github.com/atashVibe/DailyBudgetApp/releases/tag/android-beta-back-v9).
+
+The owner has prioritized reports before Play preparation. The unsubmitted Play build `be72a52b-e102-401e-b7cc-4271fa520d4c`, version code 10, was canceled. Beta 9 is not a Play Internal Testing release.
+
+## Historical Google account-selection update
 
 Install the **version code 3** update from
 [build 2c7c8d39-0fdc-4575-99ae-e642090acbba](https://expo.dev/accounts/atashvibe/projects/DailyBudgetApp/builds/2c7c8d39-0fdc-4575-99ae-e642090acbba)
@@ -22,9 +34,9 @@ missing credentials and web sign-out. TypeScript, lint and diff checks pass.
 The full existing CI and signed build verify this release separately; real phone
 account selection must still be confirmed by the owner after installing it.
 
-## Build and identity
+## Original build and identity (historical)
 
-The existing Expo owner `atashvibe` is authenticated. The current preview build is
+The existing Expo owner `atashvibe` is authenticated. The December 4 preview build was
 [d7c9aa8b-f9df-43c6-be62-9163e7a42e38](https://expo.dev/accounts/atashvibe/projects/DailyBudgetApp/builds/d7c9aa8b-f9df-43c6-be62-9163e7a42e38),
 from source `803ab5cf8430ad5165ddb8c80bd17bc0cc062afa`, version `1.0.0`, Android
 version code `2`. It uses the existing remote signing key; `--freeze-credentials`
@@ -40,8 +52,8 @@ configuration was preserved. No paid purchase setting was enabled.
 
 ## Install on an Android phone
 
-1. Open the Expo build link above on the test phone. Download the APK after the
-   build reports **Finished**.
+1. Open the current beta-9 download at the top of this file on the test phone.
+   Download the APK.
 2. Open the downloaded APK and follow Android's installation prompts. This is a
    direct-install private beta. Google Play distribution is a separate step.
 3. Open **Family Budget**, sign in with the intended account, and confirm the
@@ -51,7 +63,7 @@ configuration was preserved. No paid purchase setting was enabled.
 The Expo artifact expires on December 18, 2026. A workspace copy is kept in the
 ignored `.expo/Family-Budget-beta-803ab5c.apk` file.
 
-## Verified artifact
+## Original verified artifact (version 2, historical)
 
 Build status **FINISHED**, completed `2026-12-04T09:44:18.515Z`.
 [Download the signed APK](https://expo.dev/artifacts/eas/m2xGaYGNioC9N_4kXEzx4A-nObVO_lk4LkXtV0_JpYY.apk).
@@ -83,6 +95,7 @@ delete an owner's real account or use a real payment to exercise these checks.
 
 | Check | Expected result | Physical-device result |
 | --- | --- | --- |
+| Back at the collapsed Dashboard | Stays on Dashboard; no sign-out prompt. | Owner installed beta 9 and confirmed Back works; individual control/case breakdown not supplied. |
 | Sign in, fully close, reopen | The correct account/family returns without a permanent spinner. | Pending |
 | Daily Expenses and another budget area | Daily allowance/rollover stays independent; the overall month/year totals include both areas. | Pending |
 | Optional income | Unset income shows Not Set; explicit zero stays zero; planned income is not counted again as actual salary. | Pending |

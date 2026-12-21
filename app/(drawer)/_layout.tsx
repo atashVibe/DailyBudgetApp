@@ -237,6 +237,21 @@ function DrawerNavigation() {
         }}
       />
       <Drawer.Screen
+        name="reports"
+        options={{
+          title: "Reports",
+          drawerIcon: ({ color, size }) => (
+            <Ionicons
+              name="bar-chart-outline"
+              color={color}
+              size={size}
+              aria-hidden={true}
+              accessible={false}
+            />
+          ),
+        }}
+      />
+      <Drawer.Screen
         name="recurring-expenses"
         options={{
           title: "Recurring Expenses",
