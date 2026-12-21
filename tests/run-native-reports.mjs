@@ -128,12 +128,17 @@ call(["logcat", "-c"]);
 await tap("Visit reports");
 await wait("Category spending");
 await wait("$600.00");
+await tap("Report budget area");
+await tap("Daily Expenses");
+await wait("$600.00");
+await tap("Report budget area");
+await tap("All budget areas");
 await tap("Report member");
 await tap("Sam");
 await wait("$150.00");
 await tap("Report period");
 await tap("Last month");
-await wait("No expenses for this period and member.");
+await wait("No expenses match these filters.");
 await tap("Report member");
 await tap("Entire family");
 await wait("$50.00");
@@ -157,10 +162,22 @@ assert.ok(
   "Native Back dismissed date picker",
 );
 await wait("$600.00");
-const output = ".expo/category-native-verification";
+const output = ".expo/business-native-verification";
 mkdirSync(output, { recursive: true });
 writeFileSync(
   `${output}/report.png`,
+  call(["exec-out", "screencap", "-p"], true),
+);
+await tap("Choose report");
+await tap("Business Tax Summary");
+await tap("Business report budget area");
+await tap("Daily Expenses");
+await wait("$650.00");
+call(["shell", "input", "swipe", "900", "1900", "900", "900", "450"]);
+await tap("Download PDF");
+await wait("PDF prepared.");
+writeFileSync(
+  `${output}/business-report.png`,
   call(["exec-out", "screencap", "-p"], true),
 );
 await tap("Back");
@@ -192,6 +209,9 @@ const report = {
   syntheticData: true,
   memberAndPeriodFiltersPassed: true,
   nativeDatePickerPassed: true,
+  budgetAreaFilterPassed: true,
+  businessReportSelectionPassed: true,
+  businessDownloadActionPassed: true,
   filterBackDismissalPassed: true,
   returnsToDashboardPassed: true,
   repeatedDashboardBackPassed: true,

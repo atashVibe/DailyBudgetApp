@@ -193,6 +193,7 @@ export function useCategorySpendingData() {
               watch("areas", "budgetAreas", (item) => ({
                 id: item.id,
                 name: String(item.data().name || "Unnamed budget area"),
+                isArchived: item.data().isArchived === true,
               }));
               // No invitation lookup or identity reconstruction for deleted members.
               watch("members", "familyMembers", (item) => {

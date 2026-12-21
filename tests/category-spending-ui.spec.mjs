@@ -7,6 +7,8 @@ const backend = createRequire(
 const { initializeApp, deleteApp } = backend("firebase-admin/app");
 const { getAuth } = backend("firebase-admin/auth");
 const { getFirestore } = backend("firebase-admin/firestore");
+const { PDFDocument } = backend("pdf-lib");
+import { readFile } from "node:fs/promises";
 let app, auth, db;
 const run = Date.now().toString(36);
 const localDate = (date) =>
@@ -280,6 +282,21 @@ test("live edits, legacy attribution, duplicate names, RTL and phone/desktop lay
   await expect(page.getByTestId("category-spending-report")).toContainText(
     "Business · Archived",
   );
+  await choose(page, "Report budget area", "Business (Archived)");
+  await expect(page.getByTestId("category-spending-total")).toContainText(
+    "$20.00",
+  );
+  await expect(page.getByTestId("category-spending-row")).toContainText("100%");
+  await expect(page.getByTestId("category-spending-net")).toHaveCount(0);
+  await choose(page, "Report member", "Sam");
+  await expect(
+    page.getByText("No expenses match these filters.", { exact: true }),
+  ).toBeVisible();
+  await choose(page, "Report member", "Entire family");
+  await choose(page, "Report budget area", "All budget areas");
+  await expect(page.getByTestId("category-spending-total")).toContainText(
+    "$650.00",
+  );
   for (const width of [320, 360, 430, 1280]) {
     await page.setViewportSize({ width, height: 640 });
     await noOverflow(page);
@@ -384,4 +401,132 @@ test("family switch and lost membership clear the previous report and prevent fu
   await page.getByRole("button", { name: "Retry report", exact: true }).click();
   await expect(page.getByTestId("category-spending-total")).toHaveCount(0);
   await expect(page.getByRole("alert")).toBeVisible();
+});
+
+test("Business Tax Summary isolates one area/year and downloads a real private PDF", async ({
+  page,
+}) => {
+  const a = await seed("business"),
+    areaId = `${a.uid}-business`,
+    areaName = "Business دفتر 123 (Archived)",
+    currentYear = now.getFullYear();
+  await db.doc(`budgetAreas/${areaId}`).update({ name: "Business دفتر 123" });
+  await a.add("business-income", 1200, {
+    budgetAreaId: areaId,
+    type: "income",
+    categoryId: "income",
+  });
+  await a.add("business-expense", 80, {
+    budgetAreaId: areaId,
+    categoryId: `${a.uid}-duplicate`,
+  });
+  await a.add("business-refund", 20, {
+    budgetAreaId: areaId,
+    type: "refund",
+    categoryId: "refund",
+  });
+  await a.add("business-cashback", 5, {
+    budgetAreaId: areaId,
+    type: "cashback",
+    categoryId: "cashback",
+  });
+  await a.add("business-prior", 40, {
+    budgetAreaId: areaId,
+    categoryId: `${a.uid}-duplicate`,
+    date: `${currentYear - 1}-12-31`,
+  });
+  await login(page, a);
+  await reports(page);
+  await choose(page, "Choose report", "Business Tax Summary");
+  const report = page.getByTestId("business-tax-summary-report");
+  await expect(
+    report.getByRole("button", { name: "Download PDF", exact: true }),
+  ).toBeDisabled();
+  await choose(page, "Business report budget area", areaName);
+  await expect(page.getByTestId("business-recorded-income")).toContainText(
+    "$1,200.00",
+  );
+  await expect(page.getByTestId("business-cashback")).toContainText("$5.00");
+  await expect(page.getByTestId("business-gross-expenses")).toContainText(
+    "$80.00",
+  );
+  await expect(page.getByTestId("business-net-expenses")).toContainText(
+    "$60.00",
+  );
+  await expect(report.getByTestId("business-expense-category")).toHaveCount(1);
+  await expect(report).not.toContainText("$450.00");
+  await choose(page, "Business report tax year", String(currentYear - 1));
+  await expect(page.getByTestId("business-gross-expenses")).toContainText(
+    "$40.00",
+  );
+  await expect(page.getByTestId("business-recorded-income")).toContainText(
+    "$0.00",
+  );
+  await choose(page, "Business report tax year", String(currentYear));
+  for (const width of [320, 360, 1280]) {
+    await page.setViewportSize({ width, height: 640 });
+    await noOverflow(page);
+  }
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.screenshot({
+    path: ".expo/business-summary-360.png",
+    fullPage: true,
+  });
+  const before = (
+    await db.collection("entries").where("familyId", "==", a.familyId).get()
+  ).docs.map((d) => ({ id: d.id, ...d.data() }));
+  const downloaded = page.waitForEvent("download");
+  await report
+    .getByRole("button", { name: "Download PDF", exact: true })
+    .click();
+  const download = await downloaded;
+  expect(download.suggestedFilename()).toBe(
+    `family-budget-business-summary-${currentYear}.pdf`,
+  );
+  const doc = await PDFDocument.load(await readFile(await download.path()));
+  expect(doc.getTitle()).toBe(`Business Tax Summary - ${currentYear}`);
+  expect(doc.getPageCount()).toBe(1);
+  await expect(report).toContainText("PDF prepared.");
+  expect(
+    (
+      await db.collection("entries").where("familyId", "==", a.familyId).get()
+    ).docs.map((d) => ({ id: d.id, ...d.data() })),
+  ).toEqual(before);
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByText("Allowance left", { exact: true })).toBeVisible();
+});
+
+test("leaving Business Tax Summary during download prevents a stale file from being saved", async ({
+  page,
+}) => {
+  const a = await seed("business-download-fence");
+  await login(page, a);
+  await reports(page);
+  await choose(page, "Choose report", "Business Tax Summary");
+  await choose(page, "Business report budget area", "Daily Expenses");
+  let release, arrived;
+  const paused = new Promise((r) => (release = r)),
+    requested = new Promise((r) => (arrived = r)),
+    downloads = [];
+  page.on("download", (d) => downloads.push(d));
+  await page.route("**/reports/business-tax-summary?**", async (route) => {
+    const response = await route.fetch();
+    arrived();
+    await paused;
+    await route.fulfill({ response });
+  });
+  await page.getByRole("button", { name: "Download PDF", exact: true }).click();
+  await requested;
+  await choose(page, "Choose report", "Category spending");
+  const finished = page.waitForResponse((r) =>
+    r.url().includes("/reports/business-tax-summary?"),
+  );
+  release();
+  await finished;
+  await page.evaluate(
+    () =>
+      new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  );
+  await expect(page.getByTestId("category-spending-total")).toBeVisible();
+  expect(downloads).toHaveLength(0);
 });

@@ -8,6 +8,7 @@ export function createReceiptApi(
   subscriptions,
   families,
   recurring,
+  reports,
 ) {
   const app = express();
   app.disable("x-powered-by");
@@ -39,6 +40,20 @@ export function createReceiptApi(
       next(error);
     }
   };
+  if (reports) {
+    app.get(
+      "/reports/business-tax-summary",
+      route(async (req, res) => {
+        const result = await reports.pdf(req.receiptUid, req.query);
+        res.type("application/pdf");
+        res.set(
+          "Content-Disposition",
+          `attachment; filename="${result.filename}"`,
+        );
+        res.send(Buffer.from(result.bytes));
+      }),
+    );
+  }
   if (recurring) {
     app.get(
       "/recurring/forecast",
@@ -375,7 +390,9 @@ export function createReceiptApi(
       message:
         status < 500
           ? error.message
-          : "Receipt storage is unavailable. Your budget entry is safe. Please retry.",
+          : req.path.startsWith("/reports/")
+            ? "The report is unavailable. Please retry."
+            : "Receipt storage is unavailable. Your budget entry is safe. Please retry.",
       code: error.code || "receipt-service-unavailable",
     });
   });

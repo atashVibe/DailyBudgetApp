@@ -32,7 +32,7 @@ export type SpendingData = {
   familyId: string;
   entries: SpendingEntry[];
   categories: SpendingCategory[];
-  areas: { id: string; name: string }[];
+  areas: { id: string; name: string; isArchived?: boolean }[];
   members: SpendingMember[];
 };
 export type SpendingRange = { start: string; end: string };
@@ -99,6 +99,7 @@ export function calculateCategorySpending(
   data: SpendingData,
   range: SpendingRange | null,
   memberId = "",
+  areaId = "",
 ) {
   const categories = new Map(data.categories.map((c) => [c.id, c]));
   const areas = new Map(data.areas.map((a) => [a.id, a.name]));
@@ -120,7 +121,8 @@ export function calculateCategorySpending(
   for (const entry of data.entries) {
     if (
       entry.familyId !== data.familyId ||
-      (memberId && entry.userId !== memberId)
+      (memberId && entry.userId !== memberId) ||
+      (areaId && entry.budgetAreaId !== areaId)
     )
       continue;
     if (seen.has(entry.id)) continue;

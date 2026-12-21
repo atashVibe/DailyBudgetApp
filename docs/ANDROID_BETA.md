@@ -2,9 +2,9 @@
 
 ## Current handoff — December 20, 2026
 
-The owner has approved the Category Spending report, now implemented under **Reports** with the existing Back fix preserved. The latest verified report APK and its checksum are recorded in the implementation PR and [Android release list](https://github.com/atashVibe/DailyBudgetApp/releases). Build/export/emulator evidence is distinct from acceptance on the owner's phone. The beta-9 link below is the previously phone-accepted Back checkpoint; it predates the new report.
+Category Spending shipped in [Android beta 12](https://github.com/atashVibe/DailyBudgetApp/releases/tag/android-beta-category-spending-v12), preserving the existing Back fix. The next approved update adds **All budget areas** filtering and **Reports → Business Tax Summary**, including a current-year default and PDF export for one budget area. The latest verified report APK, matching source, build and checksum are recorded in the implementation PR and [Android release list](https://github.com/atashVibe/DailyBudgetApp/releases). Install the newest published report APK over the existing app; do not uninstall it. Build/export/emulator evidence is distinct from acceptance on the owner's phone. The beta-9 link below is the previously phone-accepted Back checkpoint; it predates both reports.
 
-Install [Family Budget Android beta 9](https://github.com/atashVibe/DailyBudgetApp/releases/download/android-beta-back-v9/Family-Budget-beta-v9.apk) over the existing app. This is the current direct-install release; the version-2/version-3 checkpoints below are historical. Keep the existing installation and data.
+Historical Back checkpoint: [Family Budget Android beta 9](https://github.com/atashVibe/DailyBudgetApp/releases/download/android-beta-back-v9/Family-Budget-beta-v9.apk). The report release above supersedes it; the version-2/version-3 checkpoints below are historical. Keep the existing installation and data.
 
 The owner installed beta 9 and confirmed: “Back works now.” PR #41 fixes Back at the collapsed Dashboard and direct-entry drawer history; sign-out still requires its explicit action. The source is `e147da66e72260cbbe01101756329323bb1744e9`, EAS build `6c1124bc-450a-4e4e-b9ba-6fef9bfe9adf`, version `1.0.0`/code `9`, package `com.atashvibe.dailybudget`. The APK uses the existing signing certificate, targets API 36, and passes 16 KB ZIP/64-bit ELF alignment checks. Native Back checks used the production handlers on an Android API 35 emulator; the signed artifact also installed/launched/reopened successfully. No production account was used for automated checks.
 
@@ -52,7 +52,7 @@ configuration was preserved. No paid purchase setting was enabled.
 
 ## Install on an Android phone
 
-1. Open the current beta-9 download at the top of this file on the test phone.
+1. Open the newest published report APK from the release list at the top of this file on the test phone.
    Download the APK.
 2. Open the downloaded APK and follow Android's installation prompts. This is a
    direct-install private beta. Google Play distribution is a separate step.

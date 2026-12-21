@@ -20,7 +20,7 @@ superseded by later publication evidence; do not repeat cloud setup blindly.
 
 After installing Android beta 9, the owner confirmed: “I installed the update and Back works now.” The reported Android Back regression is resolved on the updated phone; broader device acceptance items remain separate.
 
-The owner then prioritized the four reports before Google Play preparation and approved the Category Spending layout, refund presentation and date defaults in [the reports plan](REPORTS_PLAN.md). Category Spending is implemented first; the implementation PR records validation and release evidence. The unsubmitted Play candidate was canceled. Other future-feature proposals remain deferred; no database or accounting change is inferred.
+The owner then prioritized the four reports before Google Play preparation and approved the Category Spending layout, refund presentation and date defaults in [the reports plan](REPORTS_PLAN.md). Category Spending shipped in Android beta 12. The next approved update adds its All budget areas filter and Business Tax Summary with one area/year, recorded income, expense categories, separate refunds/cashback and a private PDF for CPA review. The owner also approved the backend-only font helper and licensed fonts. Existing budget calculations, data, family permissions and subscriptions are preserved; no schema change or tax-treatment logic is introduced. Implementation PRs record validation/deployment and Android release evidence. Receipt Package and CSV Export are still next steps. The unsubmitted Play candidate was canceled; other future-feature proposals remain deferred.
 
 ## Future planning update — December 20, 2026
 

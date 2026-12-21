@@ -291,7 +291,16 @@ async function saveOriginal(
   mime: string,
   view: boolean,
   openedWindow?: Window | null,
+  dialogTitle?: string,
+  canSave?: () => boolean,
 ) {
+  const check = () => {
+    if (canSave && !canSave())
+      throw new Error(
+        "The report selection or account changed. Reopen the report before downloading.",
+      );
+  };
+  check();
   if (Platform.OS === "web") {
     const url = URL.createObjectURL(bytes);
     if (view && openedWindow) openedWindow.location.href = url;
@@ -308,14 +317,17 @@ async function saveOriginal(
   const sharing = await import("expo-sharing");
   if (!(await sharing.isAvailableAsync()))
     throw new Error("File sharing is unavailable on this device.");
+  check();
   const safeName = filename.replace(/[\\/\u0000-\u001f]/g, "_");
   const file = new File(Paths.cache, `${Crypto.randomUUID()}-${safeName}`);
   file.write(new Uint8Array(await bytes.arrayBuffer()));
   await sharing.shareAsync(file.uri, {
     mimeType: mime,
-    dialogTitle: view ? "View original receipt" : "Save original receipt",
+    dialogTitle:
+      dialogTitle || (view ? "View original receipt" : "Save original receipt"),
   });
 }
+export { saveOriginal as saveGeneratedFile };
 export async function openReceipt(receipt: Receipt, view = false) {
   // Open synchronously on a user tap to avoid popup blockers, then fill it only
   // after an authenticated download. There is never a bearer token in the URL.

@@ -211,3 +211,31 @@ test("bar shades start with existing teal and get lighter without changing text 
   assert.equal(categoryBarColor(0, 5), "rgb(15, 157, 136)");
   assert.equal(categoryBarColor(4, 5), "rgb(147, 211, 201)");
 });
+
+test("budget-area filtering intersects member/date filters and keeps refunds in their own area", () => {
+  const d = data([
+    entry("daily", 10),
+    entry("business-alice", 30, { budgetAreaId: "business" }),
+    entry("business-bob", 70, { budgetAreaId: "business", userId: "bob" }),
+    entry("refund", 5, { budgetAreaId: "business", type: "refund" }),
+    entry("old", 90, { budgetAreaId: "business", date: "2026-11-01" }),
+  ]);
+  d.areas.push({ id: "business", name: "Business", isArchived: true });
+  const all = calculateCategorySpending(d, range);
+  assert.equal(all.grossExpenses, 110);
+  const business = calculateCategorySpending(d, range, "", "business");
+  assert.deepEqual(
+    [business.grossExpenses, business.refunds, business.netExpenses],
+    [100, 5, 95],
+  );
+  assert.equal(
+    calculateCategorySpending(d, range, "alice", "business").netExpenses,
+    25,
+  );
+  assert.equal(
+    calculateCategorySpending(d, range, "", "daily").netExpenses,
+    10,
+  );
+  assert.deepEqual(calculateCategorySpending(d, range, "", "missing").rows, []);
+  assert.deepEqual(calculateCategorySpending(d, range, "", ""), all);
+});

@@ -28,6 +28,7 @@ jobs:
       - run: node --experimental-strip-types --test tests/email-action-links.test.mjs tests/google-session.test.mjs
       - run: node --experimental-strip-types --test tests/ui-back-stack.test.mjs
       - run: node --experimental-strip-types --test tests/category-spending.test.mjs
+      - run: node --experimental-strip-types --test tests/business-tax-summary.test.mjs
       - run: npm --prefix functions test
       - name: Verify existing budget rules and receipt lifecycle in isolated emulators
         run: npx --yes firebase-tools@15.36.0 emulators:exec --project demo-dailybudget-receipts --only auth,firestore,storage "node --test tests/firestore.rules.test.mjs && npm --prefix functions run test:integration"
