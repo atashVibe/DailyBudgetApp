@@ -1,5 +1,6 @@
 import { auth } from "./auth";
 import { receiptRequest, saveGeneratedFile } from "./receipts";
+import { ReportDownloadError } from "./reportDownloadErrors";
 export {
   calculateBusinessTaxSummary,
   validReportDate,
@@ -22,21 +23,34 @@ export async function downloadBusinessTaxSummary(
     areaId,
     year: String(year).padStart(4, "0"),
   });
-  const response = await receiptRequest(
-    `/reports/business-tax-summary?${parameters}`,
-    {},
-    uid,
-  );
-  const bytes = await response.blob();
+  let bytes: Blob;
+  try {
+    const response = await receiptRequest(
+      `/reports/business-tax-summary?${parameters}`,
+      {},
+      uid,
+    );
+    bytes = await response.blob();
+  } catch (error) {
+    const status = (error as { status?: unknown })?.status;
+    throw new ReportDownloadError(
+      "download",
+      typeof status === "number" ? status : undefined,
+    );
+  }
   if (!canSave())
     throw new Error("The account or report changed during download.");
-  await saveGeneratedFile(
-    bytes,
-    `family-budget-business-summary-${year}.pdf`,
-    "application/pdf",
-    false,
-    undefined,
-    "Save business tax summary",
-    canSave,
-  );
+  try {
+    await saveGeneratedFile(
+      bytes,
+      `family-budget-business-summary-${year}.pdf`,
+      "application/pdf",
+      false,
+      undefined,
+      "Save business tax summary",
+      canSave,
+    );
+  } catch {
+    throw new ReportDownloadError("save");
+  }
 }

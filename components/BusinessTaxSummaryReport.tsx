@@ -10,6 +10,7 @@ import {
 } from "../functions/src/business-tax-summary-core.mjs";
 import type { SpendingData } from "../services/categorySpending";
 import { useReportDate } from "../hooks/useReportDate";
+import { reportDownloadMessage } from "../services/reportDownloadErrors";
 
 const money = (value: number) =>
   value.toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -252,11 +253,8 @@ export default function BusinessTaxSummaryReport({
           try {
             await onDownload(areaId, selectedYear, isCurrent);
             if (isCurrent()) setMessage("PDF prepared.");
-          } catch {
-            if (isCurrent())
-              setMessage(
-                "Could not download the PDF. Check your connection and family access, then retry.",
-              );
+          } catch (error) {
+            if (isCurrent()) setMessage(reportDownloadMessage(error));
           } finally {
             working.current = false;
             if (mounted.current) setBusy(false);

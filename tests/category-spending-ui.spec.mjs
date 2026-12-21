@@ -487,6 +487,30 @@ test("Business Tax Summary isolates one area/year and downloads a real private P
   expect(doc.getTitle()).toBe(`Business Tax Summary - ${currentYear}`);
   expect(doc.getPageCount()).toBe(1);
   await expect(report).toContainText("PDF prepared.");
+  await page.evaluate(() => {
+    window.restoreReportObjectUrl = URL.createObjectURL;
+    URL.createObjectURL = () => {
+      throw new Error("private-save-diagnostic");
+    };
+  });
+  await report
+    .getByRole("button", { name: "Download PDF", exact: true })
+    .click();
+  await expect(report).toContainText(
+    "The PDF downloaded, but could not be saved or shared on this device.",
+  );
+  await expect(report).not.toContainText("family access");
+  await expect(report).not.toContainText("private-save-diagnostic");
+  await page.evaluate(() => {
+    URL.createObjectURL = window.restoreReportObjectUrl;
+    delete window.restoreReportObjectUrl;
+  });
+  const retryDownloaded = page.waitForEvent("download");
+  await report
+    .getByRole("button", { name: "Download PDF", exact: true })
+    .click();
+  await retryDownloaded;
+  await expect(report).toContainText("PDF prepared.");
   expect(
     (
       await db.collection("entries").where("familyId", "==", a.familyId).get()

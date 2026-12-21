@@ -1,0 +1,7 @@
+{
+  "expo": {
+    "name": "Family Budget PDF verification",
+    "slug": "family-budget-native-pdf-fixture",
+    "scheme": "family-budget-pdf-fixture"
+  }
+}
