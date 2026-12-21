@@ -74,3 +74,7 @@ The correction touches `app/(drawer)/_layout.tsx`, `components/AppBackButton.tsx
 Source `e147da6` passed TypeScript, lint, seven Back policy/priority tests and all-platform export. An isolated Android API 35 emulator exercised the actual production Back components/hooks through 20 system Back presses and three header Back presses. It covered repeated Back with login history, expanded Dashboard controls, dropdowns, native popups, drawer dismissal, visited-screen history, cancellation of explicitly opened sign-out and direct entry to Settings using both Back controls. All passed, with no application error logs. The fixture uses synthetic screens and login state, with no production account or financial records.
 
 Calculations, authentication actions, data services, Firebase configuration/rules and dependency manifests are unchanged. The existing roadmap regression remains open for acceptance on the affected physical phone; the emulator result does not establish that device result.
+
+### Owner phone acceptance follow-up
+
+After receiving the beta-9 APK, the owner confirmed: “I installed the update and Back works now.” This closes the reported Android Back regression and supersedes the pending-phone status immediately above. The accepted artifact is version code 9, EAS build `6c1124bc-450a-4e4e-b9ba-6fef9bfe9adf`, source `e147da6`, preserving the existing package and signing certificate. The phone model and a per-control/per-case matrix were not supplied. Do not treat this acceptance as evidence for unrelated workflows or iOS testing.

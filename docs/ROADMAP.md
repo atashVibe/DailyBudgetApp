@@ -16,13 +16,19 @@ settings preserved. Expo access is verified; see [Android beta handoff](ANDROID_
 Older unchecked items below may be
 superseded by later publication evidence; do not repeat cloud setup blindly.
 
+## Owner priority update — December 20, 2026
+
+After installing Android beta 9, the owner confirmed: “I installed the update and Back works now.” The reported Android Back regression is resolved on the updated phone; broader device acceptance items remain separate.
+
+The owner then prioritized the four reports before Google Play preparation. Work through the existing report list in order, starting with Category Spending. Its proposed layout, refund presentation and date boundaries are awaiting approval in [the reports plan](REPORTS_PLAN.md). The unsubmitted Play candidate was canceled. Other future-feature proposals remain deferred; no database or accounting change is inferred.
+
 ## Future planning update — December 20, 2026
 
 This is a documentation-only planning entry. All features added below are **proposed future work**, not implemented or tested. Expand the existing Phase 5 product and reporting candidates; keep the current Android-first private beta, public-release gates and Apple deferral unchanged. None of these proposals becomes an immediate beta requirement.
 
 Family Budget should require as little effort as possible: simple defaults, few taps and no unnecessary charts, settings or questions. The existing app guide remains separate and unchanged. No application code, Firebase configuration, database structure, accounting rule or allowance calculation is changed by this roadmap update.
 
-The owner also reports that Back still opens sign-out confirmation at the fully collapsed Dashboard. The issue is reopened in the existing [navigation follow-up](#receipt-settings-and-navigation-follow-up); earlier implementation and test evidence remain historical records, not proof of a corrected real-device result.
+At the time of this planning update, the owner reported that Back still opened sign-out confirmation at the fully collapsed Dashboard. The issue was reopened in the existing [navigation follow-up](#receipt-settings-and-navigation-follow-up). The later beta-9 correction and owner confirmation below resolve that report while preserving the earlier evidence.
 
 ## Family Budget identity and welcome — November 30, 2026
 
@@ -184,14 +190,14 @@ Details: `docs/DASHBOARD_LAYOUT_SESSION_FIXES.md`.
 - [x] Publish the frontend including compact system-picker paperclip (PR #7).
 - [ ] Owner production/device verification of all three reported fixes.
 
-**Reopened regression — December 20, 2026: device acceptance pending.** The owner reports that Back still asks to sign out after returning to the default, fully collapsed Dashboard. The completed Back item above records earlier implementation; it does not close this regression.
+**Reopened regression — December 20, 2026: resolved after Android beta 9.** The owner originally reported that Back still asked to sign out after returning to the default, fully collapsed Dashboard. PR #41 delivered the correction; after installing the update, the owner confirmed that Back works. The phone model and original failing build were not recorded; do not infer them from earlier device references.
 
 PR #7 and the linked navigation notes preserve the earlier implementation history. PR #39 added UI dismissal and Dashboard-floor navigation; CI `47449510541` passed and Pages `47450748138` published that frontend. These results do not verify the reported behavior on the affected real device.
 
-- [ ] Reproduce and investigate on the affected device, recording the installed build/browser version and navigation path; do not assume an outdated build is the cause.
+- [x] Record the owner's failing path (Back at the collapsed Dashboard opened sign-out), investigate native listener ordering and drawer/auth history, and deliver the correction without assuming that an outdated build caused the failure. The exact original phone/build remains unknown.
 - [x] Implement the correction in PR #41: Back closes temporary UI first, follows drawer history and stays at the collapsed Dashboard. Focused native listeners and the header control use drawer-local state, so direct entry cannot return to authentication history. Source `e147da6` passed an isolated Android API 35 test with the production handlers (20 system Back presses and 3 header Back presses, including direct entry). This is automated evidence, not verification on the affected phone.
-- [ ] Verify on a real device using both the app Back control and Android system Back, plus browser Back where applicable. Cover returning from other screens, open controls and repeated presses at the collapsed Dashboard. Back must never show sign-out confirmation; only an explicit Sign Out action may do so.
-- [ ] Keep this regression open until the actual problem is corrected and the device/build, reproduction path and successful real-device verification are recorded. Preserve prior PRs, deployments and automated evidence.
+- [x] Record owner acceptance on the updated Android phone: “I installed the update and Back works now.” The update supplied was [beta 9](https://github.com/atashVibe/DailyBudgetApp/releases/tag/android-beta-back-v9), package `com.atashvibe.dailybudget`, version code 9. The owner did not separately enumerate each Back control or test case; the automated 20-system/3-header Back matrix is recorded above.
+- [x] Close the reported regression after the correction and owner confirmation. Preserve PR #41, CI `50695454470`, Pages `50696575114`, native verification and the earlier PR/deployment history. This does not close unrelated phone, browser or iOS acceptance gates.
 
 Details: `docs/RECEIPT_NAVIGATION_FIXES.md`.
 
@@ -627,6 +633,8 @@ Illustrative results only, not actual family data: January green +$10; February 
 ## Version 2 Candidate — Reports and Graphs
 
 **Expanded December 20, 2026 — proposed future work only.** Do not delay the first safe beta for these four distinct reports. Reuse the existing category/area totals, date/filter and CSV/PDF candidates here rather than creating duplicate reporting plans. Existing accounting and family access rules remain unchanged.
+
+**Later owner instruction:** prioritize these reports before Play preparation. Category Spending is the first implementation step; its interface and unresolved reporting choices are under review in [REPORTS_PLAN.md](REPORTS_PLAN.md). The original planning-only entry above remains historical; no report is yet marked implemented or tested.
 
 ### Report 1 — Category Spending Report (proposed)
 
