@@ -48,9 +48,9 @@ Retain stable category identity so identically named categories in different bud
 
 Verify the aggregation and period boundaries, including refunds, leap years, month/year transitions and cents rounding. Exercise the real shared report with synthetic data at phone/desktop widths, right-to-left names, filters, loading/retry, and Back dismissal/navigation. Reuse existing family access tests and financial regressions. No production test transactions are needed.
 
-## Remaining report sequence
+## Report sequence
 
-2. **Business Tax Summary:** one area/year, recorded income and per-category/net expenses, print-ready PDF for CPA review. Inspect the existing server-side PDF library/export path first; preserve the distinction between recorded income and a planned-income setting.
+2. **Business Tax Summary — implemented:** one area/year, recorded income and per-category/net expenses, print-ready PDF for CPA review. Uses the existing server-side PDF/export path and preserves the distinction between recorded income and a planned-income setting; the approved update is detailed below.
 3. **IRS Audit / Receipt Package:** one area/year, matched transaction report and original receipt files through existing Firebase receipt access/export. The backend already recognizes optional legacy `merchant` values on entries/receipts, while the current entry form and `EntryData` do not collect that field. Reuse saved merchant data where present and identify unavailable values; do not invent vendors from notes or introduce a setting/schema without approval.
 4. **CSV Export:** selected period, exactly Budget Area, Category, Date, Amount, Comment; preserve Unicode/right-to-left text and neutralize spreadsheet formula injection. Confirm signs for income/refunds before finalizing the export convention.
 

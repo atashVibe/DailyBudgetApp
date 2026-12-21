@@ -317,10 +317,11 @@ async function saveOriginal(
   const sharing = await import("expo-sharing");
   if (!(await sharing.isAvailableAsync()))
     throw new Error("File sharing is unavailable on this device.");
+  const contents = new Uint8Array(await bytes.arrayBuffer());
   check();
   const safeName = filename.replace(/[\\/\u0000-\u001f]/g, "_");
   const file = new File(Paths.cache, `${Crypto.randomUUID()}-${safeName}`);
-  file.write(new Uint8Array(await bytes.arrayBuffer()));
+  file.write(contents);
   await sharing.shareAsync(file.uri, {
     mimeType: mime,
     dialogTitle:
