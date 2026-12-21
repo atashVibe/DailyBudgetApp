@@ -2,6 +2,12 @@
 
 ## Current handoff — December 20, 2026
 
+### Android report download follow-up
+
+The owner confirmed that the Business Tax Summary PDF downloads on PC, but the installed Android app showed the generic connection/family-access error. The shipped save helper called `Blob.arrayBuffer()`, which the native Blob lacks. The earlier report-control and startup checks did not exercise this real file-saving step. The failure was reproduced with the native SDK and a synthetic PDF.
+
+The fix keeps the shared save helper, uses native `FileReader.readAsDataURL` and the existing filesystem's binary base64 write, and retains account/selection checks immediately before creating a file. Report errors now distinguish download/authentication from local save/share failures without displaying raw provider details. Normal receipt view/save behavior and web downloads are retained; no dependency, backend, data, budget-calculation or layout change is required. The newest fixed APK and real native save/share verification are recorded in the implementation PR and [Android releases](https://github.com/atashVibe/DailyBudgetApp/releases). Physical-phone acceptance remains separate from emulator checks.
+
 Category Spending shipped in [Android beta 12](https://github.com/atashVibe/DailyBudgetApp/releases/tag/android-beta-category-spending-v12), preserving the existing Back fix. The next approved update adds **All budget areas** filtering and **Reports → Business Tax Summary**, including a current-year default and PDF export for one budget area. The latest verified report APK, matching source, build and checksum are recorded in the implementation PR and [Android release list](https://github.com/atashVibe/DailyBudgetApp/releases). Install the newest published report APK over the existing app; do not uninstall it. Build/export/emulator evidence is distinct from acceptance on the owner's phone. The beta-9 link below is the previously phone-accepted Back checkpoint; it predates both reports.
 
 Historical Back checkpoint: [Family Budget Android beta 9](https://github.com/atashVibe/DailyBudgetApp/releases/download/android-beta-back-v9/Family-Budget-beta-v9.apk). The report release above supersedes it; the version-2/version-3 checkpoints below are historical. Keep the existing installation and data.
